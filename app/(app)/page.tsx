@@ -33,7 +33,7 @@ export default async function HomePage() {
           <Button asChild className="h-11 w-full text-base sm:w-auto">
             <Link href="/categories">
               <Tags className="size-4" aria-hidden />
-              จัดการหมวดหมู่
+              จัดการหมวด
             </Link>
           </Button>
         </CardContent>

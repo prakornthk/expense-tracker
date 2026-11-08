@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 const links = [
   { href: "/", label: "หน้าแรก", icon: LayoutDashboard },
-  { href: "/categories", label: "หมวดหมู่", icon: Tags },
+  { href: "/categories", label: "หมวด", icon: Tags },
 ];
 
 export function AppNav() {

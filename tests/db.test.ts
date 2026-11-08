@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDb } from "@/lib/db";
+import { getDb, closeDb } from "@/lib/db";
 import { DEFAULT_CATEGORIES } from "@/db/seed";
 
 describe("migration + seed", () => {
@@ -56,6 +56,19 @@ describe("migration + seed", () => {
     getDb(); // เรียกซ้ำ — ต้องยังมีแค่ 8 หมวด
     const count = (db.prepare("SELECT COUNT(*) AS n FROM categories").get() as { n: number }).n;
     expect(count).toBe(8);
+  });
+
+  it("ลบหมวดทั้งหมดทิ้งแล้ว restart ไม่ seed กลับมา (seed ครั้งเดียวตอนติดตั้ง)", () => {
+    const db = getDb();
+    db.prepare("DELETE FROM categories").run();
+    closeDb();
+    const reopened = getDb(); // จำลอง restart — เปิด DB เดิมใหม่
+    const count = (
+      reopened.prepare("SELECT COUNT(*) AS n FROM categories").get() as {
+        n: number;
+      }
+    ).n;
+    expect(count).toBe(0);
   });
 
   it("ลบหมวดแล้วรายการยังอยู่แต่ category_id เป็น NULL, ลบ keyword ตามหมวดทิ้ง", () => {

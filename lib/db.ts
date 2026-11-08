@@ -56,6 +56,12 @@ export function migrate(db: Database): void {
 }
 
 export function seedDefaultCategories(db: Database): void {
+  // seed ครั้งเดียวตอนติดตั้งครั้งแรกเท่านั้น — ผู้ใช้ลบหมวดทั้งหมดทิ้งแล้ว
+  // ต้องคงเป็นความว่างต่อไปแม้ restart (ไม่ seed ซ้ำเมื่อตารางว่าง)
+  const seeded = db
+    .prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE name = ?")
+    .get("seed:default-categories") as { n: number };
+  if (seeded.n > 0) return;
   const count = db.prepare("SELECT COUNT(*) AS n FROM categories").get() as {
     n: number;
   };
@@ -66,6 +72,9 @@ export function seedDefaultCategories(db: Database): void {
   );
   const seed = db.transaction(() => {
     for (const name of DEFAULT_CATEGORIES) insert.run(name, now, now);
+    db.prepare(
+      "INSERT INTO schema_migrations (name, applied_at) VALUES ('seed:default-categories', ?)"
+    ).run(now);
   });
   seed();
 }

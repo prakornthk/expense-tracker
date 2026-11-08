@@ -48,4 +48,4 @@ npm run dev
 - `lib/db.ts` — connection + migration runner
 - `lib/auth.ts` — session token (HMAC-SHA256) + ตรวจรหัสผ่าน
 - `middleware.ts` — บังคับ login ทุกหน้า (ยังไม่ยืนยันตัวตน → redirect `/login`)
-- `app/(app)/categories` — CRUD หมวดหมู่
+- `app/(app)/categories` — CRUD หมวด

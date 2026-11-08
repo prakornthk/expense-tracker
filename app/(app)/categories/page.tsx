@@ -47,7 +47,7 @@ export default function CategoriesPage() {
     if (response.ok) {
       setCategories(await response.json());
     } else {
-      toast.error("โหลดหมวดหมู่ไม่สำเร็จ");
+      toast.error("โหลดหมวดไม่สำเร็จ");
     }
     setLoading(false);
   }, []);
@@ -139,7 +139,7 @@ export default function CategoriesPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">หมวดหมู่</h1>
+          <h1 className="text-xl font-semibold">หมวด</h1>
           <p className="text-sm text-muted-foreground">
             เพิ่ม/แก้/ลบหมวดของรายรับ-รายจ่าย
           </p>
