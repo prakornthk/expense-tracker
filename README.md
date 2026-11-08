@@ -1,0 +1,51 @@
+# Expense Tracker
+
+WebApp จดและวิเคราะห์/audit รายรับ-รายจ่ายส่วนตัว (ผู้ใช้คนเดียว)
+นิยามศัพท์และข้อตกลงของโดเมนดูที่ [CONTEXT.md](./CONTEXT.md)
+
+## Stack
+
+- Next.js (App Router) + TypeScript
+- shadcn/ui + Tailwind CSS
+- Framer Motion, Lucide icons
+- SQLite (better-sqlite3), THB อย่างเดียว, timezone Asia/Bangkok
+- UI ภาษาไทย, mobile-first
+
+## เริ่มใช้งาน (local)
+
+```bash
+npm install
+cp .env.example .env.local   # แล้วตั้ง AUTH_PASSWORD + AUTH_SECRET จริง
+npm run db:migrate           # สร้าง DB + seed 8 หมวดเริ่มต้น
+npm run dev
+```
+
+> `db/expense.db` (ค่าเริ่มต้น `./data/expense.db`) จะถูกสร้างและ migrate/seed อัตโนมัติเมื่อแอปเริ่มใช้งานครั้งแรกเช่นกัน
+
+## Scripts
+
+| คำสั่ง               | ความหมาย                          |
+| -------------------- | --------------------------------- |
+| `npm run dev`        | รัน dev server                    |
+| `npm run build`      | build production                  |
+| `npm run start`      | รัน production build              |
+| `npm run test`       | รัน test suite (vitest)           |
+| `npm run lint`       | eslint                            |
+| `npm run db:migrate` | สร้าง/อัปเดต DB + seed หมวดเริ่มต้น |
+
+## Environment variables
+
+ดูทั้งหมดใน `.env.example`:
+
+- `AUTH_PASSWORD` — รหัสผ่าน login (บังคับ)
+- `AUTH_SECRET` — secret เซ็น session cookie HMAC-SHA256 (บังคับ)
+- `DB_PATH` — ตำแหน่งไฟล์ SQLite (ไม่บังคับ, ค่าเริ่มต้น `./data/expense.db`)
+
+## โครงสร้างสำคัญ
+
+- `db/migrations/` — SQL migration (สร้างตาราง `transactions`, `categories`, `keyword_categories`)
+- `db/seed.ts` — ชุดหมวดเริ่มต้น 8 หมวด
+- `lib/db.ts` — connection + migration runner
+- `lib/auth.ts` — session token (HMAC-SHA256) + ตรวจรหัสผ่าน
+- `middleware.ts` — บังคับ login ทุกหน้า (ยังไม่ยืนยันตัวตน → redirect `/login`)
+- `app/(app)/categories` — CRUD หมวดหมู่

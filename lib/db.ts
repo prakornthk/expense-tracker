@@ -1,0 +1,79 @@
+import Database from "better-sqlite3";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DEFAULT_CATEGORIES } from "@/db/seed";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export type Database = Database.Database;
+
+function defaultDbPath(): string {
+  if (process.env.DB_PATH) return process.env.DB_PATH;
+  return path.join(process.cwd(), "data", "expense.db");
+}
+
+let instance: Database | null = null;
+
+export function getDb(): Database {
+  if (instance) return instance;
+  const dbPath = defaultDbPath();
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  instance = new Database(dbPath);
+  instance.pragma("journal_mode = WAL");
+  instance.pragma("foreign_keys = ON");
+  migrate(instance);
+  return instance;
+}
+
+export function migrate(db: Database): void {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
+  );
+  const applied = new Set(
+    (
+      db.prepare("SELECT name FROM schema_migrations").all() as { name: string }[]
+    ).map((r) => r.name)
+  );
+  const dir = path.join(__dirname, "..", "db", "migrations");
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  const now = new Date().toISOString();
+  for (const file of files) {
+    if (applied.has(file)) continue;
+    const sql = fs.readFileSync(path.join(dir, file), "utf8");
+    const apply = db.transaction(() => {
+      db.exec(sql);
+      db.prepare(
+        "INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)"
+      ).run(file, now);
+    });
+    apply();
+  }
+  seedDefaultCategories(db);
+}
+
+export function seedDefaultCategories(db: Database): void {
+  const count = db.prepare("SELECT COUNT(*) AS n FROM categories").get() as {
+    n: number;
+  };
+  if (count.n > 0) return;
+  const now = new Date().toISOString();
+  const insert = db.prepare(
+    "INSERT INTO categories (name, created_at, updated_at) VALUES (?, ?, ?)"
+  );
+  const seed = db.transaction(() => {
+    for (const name of DEFAULT_CATEGORIES) insert.run(name, now, now);
+  });
+  seed();
+}
+
+/** สำหรับ test — ปิด connection เดิมเพื่อเปิด DB ใหม่ใน path อื่น */
+export function closeDb(): void {
+  if (instance) {
+    instance.close();
+    instance = null;
+  }
+}
