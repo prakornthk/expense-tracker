@@ -51,7 +51,18 @@ function matchKeywords(
     normalizedNote.includes(normalize(k.keyword))
   );
   if (matched.length === 0) return { matched: [], predictedCategoryId: null };
-  const sorted = [...matched].sort(
+  // longest-match wins: ตัดคำที่เป็น substring ของคำอื่นที่ match ด้วยออกก่อน
+  // (น้ำ ⊂ ค่าน้ำ/น้ำมัน, ชา ⊂ ชาบู) — ไม่งั้นเรียนซ้ำคำสั้นแล้วทายเบี่ยวทั้งกลุ่ม
+  // ระหว่างตัวรอดจึงใช้ recency (เรียนล่าสุด) ก่อน แล้วความยาว tie-break
+  const survivors = matched.filter(
+    (k) =>
+      !matched.some(
+        (other) =>
+          other.keyword !== k.keyword &&
+          normalize(other.keyword).includes(normalize(k.keyword))
+      )
+  );
+  const sorted = [...survivors].sort(
     (a, b) =>
       b.updated_at.localeCompare(a.updated_at) || b.keyword.length - a.keyword.length
   );

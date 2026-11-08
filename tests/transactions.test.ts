@@ -98,6 +98,27 @@ describe("การเรียนรู้ keyword→หมวด", () => {
     expect(created.category_name).toBe("อาหาร/เครื่องดื่ม");
   });
 
+  it("เรียน น้ำ → หมวดใหม่แล้ว ค่าน้ำ ยังทาย บิล, น้ำมัน ยังทาย เดินทาง (substring filter)", () => {
+    const investId = categoryIdByName("ลงทุน");
+    // ผู้ใช้จด 30 น้ำ (ทาย อาหาร) แล้วแก้เป็น ลงทุน — flow เดียวกับ AC เรียนรู้
+    learnKeywordsFromNote("น้ำ", investId);
+    const billId = categoryIdByName("บิล/ค่าสาธารณูปโภค");
+    const travelId = categoryIdByName("เดินทาง");
+    expect(parseQuickEntry("500 ค่าน้ำ", listKeywords()).predictedCategoryId).toBe(billId);
+    expect(parseQuickEntry("300 น้ำมัน", listKeywords()).predictedCategoryId).toBe(travelId);
+    expect(parseQuickEntry("30 น้ำ", listKeywords()).predictedCategoryId).toBe(investId);
+  });
+
+  it("learnKeywordsFromNote ไม่ churn updated_at เมื่อหมวดเดิม (แก้รายการซ้ำไม่เปลี่ยนหมวด)", () => {
+    const keywords = listKeywords();
+    const foodId = categoryIdByName("อาหาร/เครื่องดื่ม");
+    const before = keywords.find((k) => k.keyword === "กาแฟ")!;
+    learnKeywordsFromNote("กาแฟ", foodId);
+    const after = listKeywords().find((k) => k.keyword === "กาแฟ")!;
+    expect(after.updated_at).toBe(before.updated_at);
+    expect(after.category_id).toBe(foodId);
+  });
+
   it("แก้หมวด กาแฟ เป็น ลงทุน แล้ว ครั้งถัดไประบบทาย ลงทุน", () => {
     const keywordsBefore = listKeywords();
     const parsed = parseQuickEntry("60 กาแฟ", keywordsBefore);

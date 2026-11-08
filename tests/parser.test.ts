@@ -90,6 +90,45 @@ describe("parser: ทายหมวดจาก keyword", () => {
     const result = parseQuickEntry("500 ค่าไฟ", same);
     expect(result.predictedCategoryId).toBe(3);
   });
+});
+
+describe("parser: substring filter (longest-match wins ก่อน recency)", () => {
+  // Repro จาก review: เรียนซ้ำคำสั้นที่เป็น substring ของคำยาว
+  // (น้ำ ⊂ ค่าน้ำ/น้ำมัน, ชา ⊂ ชาบู) → recency เดิมชนะความยาวแล้วทายผิด
+  const learnedShort: KeywordMapping[] = [
+    { keyword: "ค่าน้ำ", category_id: 3, updated_at: "2026-11-01T00:00:00Z" }, // บิล
+    { keyword: "น้ำมัน", category_id: 2, updated_at: "2026-11-01T00:00:00Z" }, // เดินทาง
+    { keyword: "น้ำ", category_id: 7, updated_at: "2026-11-05T00:00:00Z" }, // ผู้ใช้เรียน น้ำ → ลงทุน (ใหม่กว่า)
+  ];
+
+  it("ค่าน้ำ คง บิล แม้เรียน น้ำ ไปหมวดใหม่แล้ว", () => {
+    expect(parseQuickEntry("500 ค่าน้ำ", learnedShort).predictedCategoryId).toBe(3);
+  });
+
+  it("น้ำมัน คง เดินทาง แม้เรียน น้ำ ไปหมวดใหม่แล้ว", () => {
+    expect(parseQuickEntry("300 น้ำมัน", learnedShort).predictedCategoryId).toBe(2);
+  });
+
+  it("คำสั้นที่ยัง match โดดๆ ยังทายตามที่เรียน (น้ำ → หมวดใหม่)", () => {
+    expect(parseQuickEntry("30 น้ำ", learnedShort).predictedCategoryId).toBe(7);
+  });
+
+  it("ชาบู คง อาหาร แม้เรียน ชา ไปหมวดอื่น", () => {
+    const learned: KeywordMapping[] = [
+      { keyword: "ชาบู", category_id: 1, updated_at: "2026-11-01T00:00:00Z" },
+      { keyword: "ชา", category_id: 7, updated_at: "2026-11-05T00:00:00Z" },
+    ];
+    expect(parseQuickEntry("200 ชาบู", learned).predictedCategoryId).toBe(1);
+    expect(parseQuickEntry("20 ชาเขียว", learned).predictedCategoryId).toBe(7);
+  });
+
+  it("คำที่ไม่ซ้อนกันยังใช้ recency ตามเดิม (กาแฟ เก่า / ขนม เรียนใหม่ → หมวดใหม่)", () => {
+    const keywords: KeywordMapping[] = [
+      { keyword: "กาแฟ", category_id: 1, updated_at: "2026-11-01T00:00:00Z" },
+      { keyword: "ขนม", category_id: 7, updated_at: "2026-11-05T00:00:00Z" },
+    ];
+    expect(parseQuickEntry("60 กาแฟ ขนม", keywords).predictedCategoryId).toBe(7);
+  });
 
   it("จับ keyword ภาษาอังกฤษแบบไม่สนตัวพิมพ์ (GRAB)", () => {
     const result = parseQuickEntry("120 GRAB กลับบ้าน", KEYWORDS);

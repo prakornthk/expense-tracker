@@ -23,7 +23,11 @@ export function learnKeywordsFromNote(
   const now = new Date().toISOString();
   const db = getDb();
   const lowerNote = note.toLowerCase();
-  const known = keywords.filter((k) => lowerNote.includes(k.keyword.toLowerCase()));
+  // ข้าม keyword ที่ map หมวดนี้อยู่แล้ว — ไม่ churn updated_at
+  // (updated_at เป็น tie-break ของ parser) เมื่อแก้รายการซ้ำโดยไม่เปลี่ยนหมวด
+  const known = keywords.filter(
+    (k) => lowerNote.includes(k.keyword.toLowerCase()) && k.category_id !== categoryId
+  );
   const update = db.prepare(
     "UPDATE keyword_categories SET category_id = ?, updated_at = ? WHERE keyword = ?"
   );
