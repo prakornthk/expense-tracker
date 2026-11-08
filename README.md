@@ -47,5 +47,5 @@ npm run dev
 - `db/seed.ts` — ชุดหมวดเริ่มต้น 8 หมวด
 - `lib/db.ts` — connection + migration runner
 - `lib/auth.ts` — session token (HMAC-SHA256) + ตรวจรหัสผ่าน
-- `middleware.ts` — บังคับ login ทุกหน้า (ยังไม่ยืนยันตัวตน → redirect `/login`)
+- `proxy.ts` — บังคับ login ทุกหน้า (ยังไม่ยืนยันตัวตน → redirect `/login`, API คืน 401)
 - `app/(app)/categories` — CRUD หมวด
