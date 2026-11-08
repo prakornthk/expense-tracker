@@ -1,14 +1,16 @@
 import { getDb } from "@/lib/db";
+import type { Category, CategoryWithUsage } from "@/lib/types";
 
-export interface Category {
-  id: number;
-  name: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CategoryWithUsage extends Category {
-  transaction_count: number;
+/** ตรวจ body ของ POST/PATCH หมวด — ใช้ร่วมกันทั้งสอง route (กัน validate ซ้ำ) */
+export function parseCategoryName(
+  body: { name?: unknown }
+): { ok: true; name: string } | { ok: false; error: string; status: 400 } {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!name) return { ok: false, error: "กรุณาตั้งชื่อหมวด", status: 400 };
+  if (name.length > 100) {
+    return { ok: false, error: "ชื่อหมวดยาวเกินไป (สูงสุด 100 ตัวอักษร)", status: 400 };
+  }
+  return { ok: true, name };
 }
 
 export function listCategories(): CategoryWithUsage[] {

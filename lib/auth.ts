@@ -40,6 +40,14 @@ function bufferToHex(buffer: Uint8Array): string {
     .join("");
 }
 
+/** เทียบ byte แบบ timing-safe — ใช้ร่วมทั้ง signature และรหัสผ่าน */
+function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
 /** token รูปแบบ `<expiresAtMs>.<hmac>` — HMAC-SHA256 ด้วย AUTH_SECRET */
 export async function createSessionToken(now: Date = new Date()): Promise<string> {
   const expiresAt = now.getTime() + SESSION_TTL_SECONDS * 1000;
@@ -59,10 +67,7 @@ export async function verifySessionToken(
   const expected = await sign(payload);
   const a = hexToBytes(signature);
   const b = hexToBytes(expected);
-  if (!a || !b || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  if (diff !== 0) return false;
+  if (!a || !b || !timingSafeEqual(a, b)) return false;
   const expiresAt = Number(payload);
   return Number.isFinite(expiresAt) && expiresAt > now.getTime();
 }
@@ -82,9 +87,7 @@ export async function checkPassword(input: string): Promise<boolean> {
     crypto.subtle.digest("SHA-256", encoder.encode(s));
   const a = new Uint8Array(await digest(input));
   const b = new Uint8Array(await digest(password()));
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
+  return timingSafeEqual(a, b);
 }
 
 export const SESSION_MAX_AGE = SESSION_TTL_SECONDS;

@@ -44,8 +44,14 @@ npm run dev
 ## โครงสร้างสำคัญ
 
 - `db/migrations/` — SQL migration (สร้างตาราง `transactions`, `categories`, `keyword_categories`)
-- `db/seed.ts` — ชุดหมวดเริ่มต้น 8 หมวด
+- `db/seed.ts` — ชุดหมวดเริ่มต้น 8 หมวด + ชุด keyword→หมวด เริ่มต้น (seed ครั้งเดียวตอนติดตั้ง)
 - `lib/db.ts` — connection + migration runner
 - `lib/auth.ts` — session token (HMAC-SHA256) + ตรวจรหัสผ่าน
 - `proxy.ts` — บังคับ login ทุกหน้า (ยังไม่ยืนยันตัวตน → redirect `/login`, API คืน 401)
+- `lib/parser.ts` — ตัวตีความจดด่วน: ตัวเลขแรก = จำนวนเงิน (THB), ข้อความที่เหลือ = โน้ต, ทายหมวดจาก keyword
+- `lib/transactions.ts` / `lib/keywords.ts` / `lib/categories.ts` — repo layer
+- `components/quick-entry.tsx` — แถบจดด่วนติดทุกหน้า (พิมพ์ `60 กาแฟ` + Enter = บันทึกทันที, มีฟอร์มเต็ม)
+- `app/api/quick-entry` — รับข้อความบรรทัดเดียว → ตีความ → บันทึกรายการ
+- `app/api/transactions` — CRUD รายการ (แก้หมวดแล้วระบบเรียนรู้ keyword→หมวดใหม่อัตโนมัติ)
+- `app/(app)/transactions` — หน้ารายการทั้งหมด (แก้ไข/ลบ)
 - `app/(app)/categories` — CRUD หมวด

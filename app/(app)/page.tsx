@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Tags, PenLine } from "lucide-react";
+import { Tags, ReceiptText, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,11 +26,18 @@ export default async function HomePage() {
         <CardHeader>
           <CardTitle>จดรายการ</CardTitle>
           <CardDescription>
-            จดด่วน (พิมพ์บรรทัดเดียวบันทึกทันที) จะเปิดใช้ใน stage ถัดไป
+            พิมพ์บรรทัดเดียวในแถบจดด่วนด้านบน เช่น <code>60 กาแฟ</code> แล้วกด
+            Enter — บันทึกทันที หรือกดปุ่มฟอร์มเต็มเพื่อแก้วันที่/ประเภท/หมวดก่อนบันทึก
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap gap-2">
           <Button asChild className="h-11 w-full text-base sm:w-auto">
+            <Link href="/transactions">
+              <ReceiptText className="size-4" aria-hidden />
+              ดูรายการทั้งหมด
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-11 w-full text-base sm:w-auto">
             <Link href="/categories">
               <Tags className="size-4" aria-hidden />
               จัดการหมวด

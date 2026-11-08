@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteCategory, getCategory, updateCategory } from "@/lib/categories";
+import {
+  deleteCategory,
+  getCategory,
+  parseCategoryName,
+  updateCategory,
+} from "@/lib/categories";
+import { readJsonBody } from "@/lib/transaction-input";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -16,19 +22,15 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
-  let body: { name?: unknown };
-  try {
-    body = await request.json();
-  } catch {
+  const body = await readJsonBody(request);
+  if (!body) {
     return NextResponse.json({ error: "รูปแบบคำขอไม่ถูกต้อง" }, { status: 400 });
   }
-  const name = typeof body.name === "string" ? body.name.trim() : "";
-  if (!name) {
-    return NextResponse.json({ error: "กรุณาตั้งชื่อหมวด" }, { status: 400 });
+  const validated = parseCategoryName(body);
+  if (!validated.ok) {
+    return NextResponse.json({ error: validated.error }, { status: validated.status });
   }
-  if (name.length > 100) {
-    return NextResponse.json({ error: "ชื่อหมวดยาวเกินไป (สูงสุด 100 ตัวอักษร)" }, { status: 400 });
-  }
+  const name = validated.name;
   const existing = getCategory(Number(id));
   if (!existing) {
     return NextResponse.json({ error: "ไม่พบหมวดนี้" }, { status: 404 });

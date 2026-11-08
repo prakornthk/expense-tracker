@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getDb, closeDb } from "@/lib/db";
 import { DEFAULT_CATEGORIES } from "@/db/seed";
+import { learnKeywordsFromNote } from "@/lib/keywords";
 
 describe("migration + seed", () => {
   it("สร้างครบทั้ง 3 ตาราง: transactions / categories / keyword_categories", () => {
@@ -83,7 +84,7 @@ describe("migration + seed", () => {
     ).run(6000, "expense", cat.id, "2026-11-08", now, now);
     db.prepare(
       "INSERT INTO keyword_categories (keyword, category_id, updated_at) VALUES (?, ?, ?)"
-    ).run("กาแฟ", cat.id, now);
+    ).run("ค่าหอ", cat.id, now);
 
     db.prepare("DELETE FROM categories WHERE id = ?").run(cat.id);
 
@@ -93,7 +94,43 @@ describe("migration + seed", () => {
     expect(tx.amount).toBe(6000);
     expect(tx.type).toBe("expense");
     expect(tx.category_id).toBeNull();
-    const keywords = db.prepare("SELECT * FROM keyword_categories").all();
-    expect(keywords).toHaveLength(0);
+    // keyword ของหมวดที่ลบถูก CASCADE ทิ้ง — keyword ของหมวดอื่นยังอยู่
+    const keywordNames = (
+      db.prepare("SELECT keyword FROM keyword_categories").all() as {
+        keyword: string;
+      }[]
+    ).map((k) => k.keyword);
+    expect(keywordNames).not.toContain("ค่าหอ");
+    expect(keywordNames).not.toContain("กาแฟ"); // อยู่ในหมวดที่ถูกลบ → cascade ด้วย
+    expect(keywordNames).toContain("ค่าไฟ");
+  });
+});
+
+describe("seed keyword→หมวด", () => {
+  it("seed keyword เริ่มต้นครั้งเดียว — ครั้งใหม่มีข้อมูลให้จดด่วนทายหมวด", () => {
+    const db = getDb();
+    const count = (
+      db.prepare("SELECT COUNT(*) AS n FROM keyword_categories").get() as { n: number }
+    ).n;
+    expect(count).toBeGreaterThan(0);
+    const marker = db
+      .prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE name = 'seed:default-keywords'")
+      .get() as { n: number };
+    expect(marker.n).toBe(1);
+  });
+
+  it("เรียนรู้ keyword ใหม่แล้ว restart ไม่ seed ทับกลับค่าเดิม", () => {
+    const invest = (
+      getDb().prepare("SELECT id FROM categories WHERE name = 'ลงทุน'").get() as { id: number }
+    ).id;
+    learnKeywordsFromNote("กาแฟ", invest);
+    closeDb();
+    const reopened = getDb();
+    const after = (
+      reopened
+        .prepare("SELECT category_id FROM keyword_categories WHERE keyword = 'กาแฟ'")
+        .get() as { category_id: number }
+    ).category_id;
+    expect(after).toBe(invest);
   });
 });

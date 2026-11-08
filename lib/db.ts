@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_CATEGORIES } from "@/db/seed";
+import { DEFAULT_CATEGORIES, DEFAULT_KEYWORDS } from "@/db/seed";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,11 +22,12 @@ export function getDb(): Database {
   instance = new Database(dbPath);
   instance.pragma("journal_mode = WAL");
   instance.pragma("foreign_keys = ON");
-  migrate(instance);
+  migrateAndSeed(instance);
   return instance;
 }
 
-export function migrate(db: Database): void {
+/** รัน SQL migrations ที่ยังไม่ได้ apply + seed ชุดเริ่มต้น (หมวด, keyword→หมวด) */
+export function migrateAndSeed(db: Database): void {
   db.exec(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
   );
@@ -53,6 +54,7 @@ export function migrate(db: Database): void {
     apply();
   }
   seedDefaultCategories(db);
+  seedDefaultKeywords(db);
 }
 
 export function seedDefaultCategories(db: Database): void {
@@ -74,6 +76,31 @@ export function seedDefaultCategories(db: Database): void {
     for (const name of DEFAULT_CATEGORIES) insert.run(name, now, now);
     db.prepare(
       "INSERT INTO schema_migrations (name, applied_at) VALUES ('seed:default-categories', ?)"
+    ).run(now);
+  });
+  seed();
+}
+
+function seedDefaultKeywords(db: Database): void {
+  const seeded = db
+    .prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE name = ?")
+    .get("seed:default-keywords") as { n: number };
+  if (seeded.n > 0) return;
+  const now = new Date().toISOString();
+  const insert = db.prepare(
+    "INSERT INTO keyword_categories (keyword, category_id, updated_at) VALUES (?, ?, ?)"
+  );
+  const selectCategory = db.prepare(
+    "SELECT id FROM categories WHERE name = ?"
+  );
+  const seed = db.transaction(() => {
+    for (const [categoryName, keywords] of Object.entries(DEFAULT_KEYWORDS)) {
+      const category = selectCategory.get(categoryName) as { id: number } | undefined;
+      if (!category) continue;
+      for (const keyword of keywords) insert.run(keyword, category.id, now);
+    }
+    db.prepare(
+      "INSERT INTO schema_migrations (name, applied_at) VALUES ('seed:default-keywords', ?)"
     ).run(now);
   });
   seed();
