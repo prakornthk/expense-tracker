@@ -268,7 +268,7 @@ export function QuickEntry() {
       aria-label="จดด่วน"
       className="sticky z-10 border-b bg-background/95 backdrop-blur top-[calc(3.5rem+env(safe-area-inset-top))] md:top-14"
     >
-      <div className="mx-auto w-full max-w-2xl px-4 py-3 safe-x">
+      <div className="safe-x mx-auto w-full max-w-2xl py-3">
         <QuickEntryFields entry={entry} idPrefix="quick-full" />
       </div>
     </section>
@@ -279,7 +279,7 @@ export function QuickEntry() {
 export function QuickEntrySheetContent() {
   const entry = useQuickEntry();
   return (
-    <div className="px-4 pb-2 safe-x">
+    <div className="pb-2">
       <QuickEntryFields entry={entry} idPrefix="sheet-full" autoFocus />
     </div>
   );

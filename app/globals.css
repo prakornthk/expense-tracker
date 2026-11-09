@@ -182,9 +182,12 @@
 .safe-b {
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* คลาส .safe-x "แทนที่" px-* ได้ (unlayered ชนะ @layer utilities ของ Tailwind)
+   จึงต้องรวม base padding ไว้ในค่าเอง — ปรับ base ต่อจุดด้วย [--safe-x-base:*] */
 .safe-x {
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  --safe-x-base: 1rem;
+  padding-left: calc(var(--safe-x-base) + env(safe-area-inset-left));
+  padding-right: calc(var(--safe-x-base) + env(safe-area-inset-right));
 }
 
 /* ===== พาเลตต์ตัวอย่าง (ATLA-599 Stage A) — ใช้เฉพาะใน /theme-preview =====
