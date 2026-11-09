@@ -22,12 +22,18 @@
 > **Shared host warning:** NiSK รัน container ของโปรเจกต์อื่น 25+ ตัว (quantum-atr,
 > por88, gaikai, …) — ห้ามแตะ container/ไฟล์/port ของงานอื่นเด็ดขาด
 
-## Deploy ครั้งแรก (เสร็จแล้ว 2026-11-09 — คงไว้อ้างอิง)
+## Deploy ครั้งแรก (เสร็จแล้ว 2026-11-09 — คงไว้อ้างอิงเชิงประวัติศาสตร์)
+
+> **หมายเหตุ:** flow ด้านล่าง**ใช้ซ้ำกับกรง `quantum-deploy` ปัจจุบันไม่ได้** —
+> host ไม่มี GitHub credential (repo private → `git clone` ไม่ได้) และ
+> `quantum-deploy` ยิง docker ตรง ๆ ไม่ได้ (ต้อง `sudo -n docker …`) —
+> การ deploy/update จริงใช้ flow "Deploy รอบถัด ๆ ไป" ด้านล่าง
+> (build บน Hermes + `docker save | load`) เท่านั้น
 
 รันใน home ของ `quantum-deploy` บน host (`~/expense-tracker/`):
 
 ```bash
-# 1. ดึงโค้ด
+# 1. ดึงโค้ด (ไม่ทำได้แล้วในกรงปัจจุบัน — ดูหมายเหตุด้านบน)
 git clone https://github.com/prakornthk/expense-tracker.git
 cd expense-tracker
 
@@ -39,13 +45,13 @@ EOF
 chmod 600 .env
 
 # 3. Build + รัน (build กินทรัพยากร — กำหนด memory ไม่ให้กระทบเครื่องร่วม)
-DOCKER_BUILDKIT=1 docker compose build --build-arg NODE_OPTIONS=--max-old-space-size=2048
-docker compose up -d
+DOCKER_BUILDKIT=1 sudo -n docker compose build --build-arg NODE_OPTIONS=--max-old-space-size=2048
+sudo -n docker compose up -d
 
 # 4. ตรวจสุขภาพ
-docker compose ps                    # status ต้อง healthy
+sudo -n docker compose ps            # status ต้อง healthy
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8120/login   # ต้องได้ 200
-docker compose logs --tail 50 expense-tracker
+sudo -n docker compose logs --tail 50 expense-tracker
 ```
 
 หมายเหตุ: ไม่ต้องรัน `npm run db:migrate` แยก — แอป migrate + seed 8 หมวดเริ่มต้นเอง
@@ -67,7 +73,7 @@ docker save expense-tracker:<sha> | gzip | ssh nisk-quantum 'gunzip | sudo -n do
 
 # บน host — แก้ image tag ใน ~/expense-tracker/docker-compose.yml แล้วรันใหม่
 ssh nisk-quantum
-cd ~/expense-tracker && ~/backup.sh            # กติกา: backup ก่อน deploy ทุกครั้ง
+cd ~/expense-tracker && ./backup.sh            # กติกา: backup ก่อน deploy ทุกครั้ง
 sed -i "s/expense-tracker:<sha-เก่า>/expense-tracker:<sha-ใหม่>/" docker-compose.yml
 sudo -n docker compose up -d
 sudo -n docker ps --filter name=expense-tracker --format "{{.Status}}"   # healthy
@@ -102,9 +108,12 @@ shell, ห้ามพิมพ์ลงไฟล์/log ใด ๆ):
    (pattern เดียวกับ `app.quantumatr.com`) หรือใช้ Cloudflare Origin Certificate
    สร้างผ่าน API — อย่างใดอย่างหนึ่งต้องมีเพราะ mode ของ zone อาจเป็น Full
 3. **nginx vhost**: ใช้ตัวอย่างที่ `deploy/nginx-money.quantumatr.com.conf.example`
-   → คัดลอกเป็น `/etc/nginx/sites-available/money.quantumatr.com`, แก้ path cert ให้
-   ตรง, `ln -s` เข้า `sites-enabled`, รัน `nginx -t` **ก่อน** `systemctl reload nginx`
-   — ถ้า `nginx -t` ไม่ผ่านห้าม reload
+   (proxy_pass → `127.0.0.1:8120`) → วางไฟล์ที่ `/etc/nginx/quantum-vhosts/money.quantumatr.com.conf`
+   (dir ที่กรง quantum-deploy เขียนได้ — nginx include อัตโนมัติผ่าน
+   `conf.d/quantum-include.conf`, **ไม่ใช่**ระบบ `sites-available`/`sites-enabled`),
+   แก้ path cert ให้ตรง cert wildcard ที่ `/etc/nginx/ssl/`, รัน `sudo -n nginx -t`
+   **ก่อน** `sudo -n systemctl reload nginx` — ถ้า `nginx -t` ไม่ผ่านห้าม reload
+   (reload ถูกปฏิเสธเอง config เดิมยังทำงานต่อ ไม่มี downtime)
 4. ตรวจจากภายนอก: `curl -sI https://money.quantumatr.com/login` → 200 + SSL valid
 
 ## Backup + Restore
@@ -124,21 +133,20 @@ shell, ห้ามพิมพ์ลงไฟล์/log ใด ๆ):
 ```bash
 sudo -n docker stop expense-tracker
 rm -f ~/expense-tracker/data/expense.db-wal ~/expense-tracker/data/expense.db-shm  # ไฟล์ sidecar ของ WAL ต้องลบคู่กัน
-sudo -n cp ~/expense-tracker/data/backups/expense-<stamp>.db ~/expense-tracker/data/expense.db
+cp ~/expense-tracker/data/backups/expense-<stamp>.db ~/expense-tracker/data/expense.db   # ธรรมดา — ไฟล์ expense.db* เป็น owner quantum-deploy อยู่แล้ว (sudoers ไม่มี cp)
 sudo -n docker start expense-tracker
 sudo -n docker logs expense-tracker --tail 20   # ต้องกลับมา healthy
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8120/login   # 200
 ```
 
-> ทดสอบ restore แล้วบน NiSK จริง (2026-11-09): ใส่ 1 รายการ → backup → ใส่เพิ่มเป็น
-> 2 รายการ → restore กลับ → เหลือ 1 รายการถูกต้อง, `integrity_check` = ok, แอป
-> กลับมาตอบ 200 ทั้ง loopback และ https://money.quantumatr.com — AC ของ ATLA-588 ครบ
+> ทดสอบ restore แล้วบน NiSK จริง — ดูรายละเอียดในหัวข้อ
+> "บันทึกการทดสอบ restore" ท้ายไฟล์ (บันทึกเก็บไว้ที่เดียวกันเนื้อหา drift)
 
 ## ตรวจ auto-start หลัง reboot
 
 ```bash
-systemctl is-enabled docker        # ต้อง enabled
-docker compose ps                  # หลัง reboot ต้องกลับมา healthy เอง
+systemctl is-enabled docker               # ต้อง enabled
+sudo -n docker compose ps                 # หลัง reboot ต้องกลับมา healthy เอง
 ```
 
 ## บันทึกการทดสอบ restore
