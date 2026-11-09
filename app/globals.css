@@ -183,11 +183,12 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 /* คลาส .safe-x "แทนที่" px-* ได้ (unlayered ชนะ @layer utilities ของ Tailwind)
-   จึงต้องรวม base padding ไว้ในค่าเอง — ปรับ base ต่อจุดด้วย [--safe-x-base:*] */
+   จึงต้องรวม base padding ไว้ในค่าเอง — ปรับ base ต่อจุดด้วย [--safe-x-base:*]
+   ห้ามประกาศ --safe-x-base ค่า default ไว้ใน rule นี้ (declaration แบบ unlayered
+   จะชนะ utility ที่ตั้งค่า var ทับ) — ใช้ fallback ใน var() แทน */
 .safe-x {
-  --safe-x-base: 1rem;
-  padding-left: calc(var(--safe-x-base) + env(safe-area-inset-left));
-  padding-right: calc(var(--safe-x-base) + env(safe-area-inset-right));
+  padding-left: calc(var(--safe-x-base, 1rem) + env(safe-area-inset-left));
+  padding-right: calc(var(--safe-x-base, 1rem) + env(safe-area-inset-right));
 }
 
 /* ===== พาเลตต์ตัวอย่าง (ATLA-599 Stage A) — ใช้เฉพาะใน /theme-preview =====
