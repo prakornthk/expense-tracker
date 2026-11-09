@@ -1,0 +1,29 @@
+# nginx vhost ตัวอย่างสำหรับ money.quantumatr.com
+# คัดลอกไป /etc/nginx/sites-available/money.quantumatr.com แล้วแก้ path cert
+# ให้ตรงกับที่มีจริงบน host (ดู pattern เดิมของ app.quantumatr.com ที่ /etc/nginx/ssl/)
+# ห้ามใส่ secret ลงไฟล์นี้ — cert key อยู่บน host เท่านั้น
+
+server {
+    listen 80;
+    server_name money.quantumatr.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name money.quantumatr.com;
+
+    # แก้ path ตาม cert จริงบน host
+    ssl_certificate     /etc/nginx/ssl/money.quantumatr.com.crt;
+    ssl_certificate_key /etc/nginx/ssl/money.quantumatr.com.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:3010;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

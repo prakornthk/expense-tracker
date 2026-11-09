@@ -1,0 +1,14 @@
+node_modules
+.next
+data
+*.db
+*.db-*
+.env
+.env.*
+.git
+tests
+coverage
+README.md
+CONTEXT.md
+DEPLOY.md
+deploy
