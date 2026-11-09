@@ -262,8 +262,10 @@
   --chart-5: oklch(0.36 0.05 105);
 }
 
-/* — 3. Aurora/Gradient — ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB — */
-[data-palette="aurora"] {
+/* — 3. Aurora/Gradient — ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB —
+      (Aurora Neon ใช้ token ร่วมกับ Aurora — ต่างกันที่เอฟเฟกต์ glow) — */
+[data-palette="aurora"],
+[data-palette="aurora-neon"] {
   --income: oklch(0.55 0.15 168);
   --expense: oklch(0.52 0.16 30);
   --background: oklch(0.98 0.01 280);
@@ -291,7 +293,8 @@
   --chart-5: oklch(0.62 0.13 165);
 }
 
-.dark[data-palette="aurora"] {
+.dark[data-palette="aurora"],
+.dark[data-palette="aurora-neon"] {
   --income: oklch(0.68 0.15 168);
   --expense: oklch(0.64 0.15 28);
   --background: oklch(0.16 0.03 282);
@@ -378,8 +381,9 @@
 
 /* ===== เอฟเฟกต์พิเศษต่อพาเลตต์ (ใช้เฉพาะ /theme-preview) ===== */
 
-/* Aurora: ไล่เฉด aurora บน hero balance card / ปุ่มหลัก / FAB */
-[data-palette="aurora"] .aurora-surface {
+/* Aurora/Aurora Neon: ไล่เฉด aurora บน hero balance card / ปุ่มหลัก / FAB */
+[data-palette="aurora"] .aurora-surface,
+[data-palette="aurora-neon"] .aurora-surface {
   background-image: linear-gradient(
     135deg,
     oklch(0.52 0.18 300),
@@ -401,6 +405,41 @@
     oklch(0.45 0.11 215) 68%,
     oklch(0.5 0.12 172)
   );
+}
+/* Aurora Neon: gradient สว่างขึ้นเล็กน้อยในโหมดมืด */
+.dark[data-palette="aurora-neon"] .aurora-surface {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.5 0.17 300),
+    oklch(0.48 0.16 262) 42%,
+    oklch(0.52 0.12 215) 68%,
+    oklch(0.56 0.13 172)
+  );
+}
+
+/* Aurora Neon: เสริม neon glow พอดีๆ — ไม่ใช่ cyber ทั้งหน้า
+   (เรืองแสงขอบการ์ด + ปุ่มหลัก/FAB + ตัวเลขยอดเงิน glow เบาๆ, dark เด่นกว่า light) */
+[data-palette="aurora-neon"] .neon-glow {
+  box-shadow:
+    0 0 8px 1px color-mix(in oklch, var(--primary) 26%, transparent),
+    0 0 20px 2px color-mix(in oklch, var(--primary) 12%, transparent);
+}
+.dark[data-palette="aurora-neon"] .neon-glow {
+  box-shadow:
+    0 0 10px 2px color-mix(in oklch, var(--primary) 45%, transparent),
+    0 0 28px 3px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+[data-palette="aurora-neon"] [data-slot="card"] {
+  box-shadow: 0 0 14px color-mix(in oklch, var(--primary) 7%, transparent);
+}
+.dark[data-palette="aurora-neon"] [data-slot="card"] {
+  box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 12%, transparent);
+}
+[data-palette="aurora-neon"] .money-glow {
+  text-shadow: 0 0 10px color-mix(in oklch, currentColor 30%, transparent);
+}
+.dark[data-palette="aurora-neon"] .money-glow {
+  text-shadow: 0 0 14px color-mix(in oklch, currentColor 50%, transparent);
 }
 
 /* Neon: glow รอบปุ่มหลัก/FAB/hero — เด่นเต็มที่ในโหมดมืด */

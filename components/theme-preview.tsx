@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import type { CategoryBreakdownRow } from "@/lib/dashboard";
 import type { TransactionType } from "@/lib/types";
 
-type PaletteId = "saas" | "terminal" | "aurora" | "neon";
+type PaletteId = "saas" | "terminal" | "aurora" | "aurora-neon" | "neon";
 type Mode = "light" | "dark";
 
 const PALETTES: { id: PaletteId; name: string; swatch: string }[] = [
@@ -37,6 +37,12 @@ const PALETTES: { id: PaletteId; name: string; swatch: string }[] = [
     id: "aurora",
     name: "Aurora",
     swatch: "linear-gradient(135deg, oklch(0.55 0.18 300), oklch(0.6 0.14 172))",
+  },
+  {
+    id: "aurora-neon",
+    name: "Aurora Neon",
+    swatch:
+      "linear-gradient(135deg, oklch(0.55 0.18 300), oklch(0.6 0.14 172)), radial-gradient(circle, oklch(0.75 0.15 200 / 0.6), transparent 70%)",
   },
   { id: "neon", name: "Neon dark", swatch: "oklch(0.67 0.25 345)" },
 ];
@@ -89,6 +95,8 @@ export function ThemePreview() {
   );
   const mode: Mode = modeOverride ?? (systemDark ? "dark" : "light");
   const setMode = (m: Mode) => setModeOverride(m);
+  const isAurora = palette === "aurora" || palette === "aurora-neon";
+  const auroraNeon = palette === "aurora-neon";
 
   return (
     <div
@@ -101,7 +109,7 @@ export function ThemePreview() {
     >
       <div className="mx-auto w-full max-w-2xl px-4 pb-40 pt-4">
         <div className="mb-1 flex items-center justify-between">
-          <h1 className="text-lg font-semibold">ตัวอย่างสี 4 ทิศทางสายเทค</h1>
+          <h1 className="text-lg font-semibold">ตัวอย่างสี 5 พาเลตต์สายเทค</h1>
           <p className="text-xs text-muted-foreground">ATLA-601 · รอบสอง</p>
         </div>
         <p className="mb-4 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
@@ -172,7 +180,10 @@ export function ThemePreview() {
           <Card className="py-3">
             <p className="px-3 text-xs text-muted-foreground">ยอดรับ</p>
             <p
-              className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base"
+              className={cn(
+                "px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base",
+                auroraNeon && "money-glow"
+              )}
               style={{ color: "var(--income)" }}
             >
               {formatThb(MOCK_SUMMARY.income)}
@@ -181,7 +192,10 @@ export function ThemePreview() {
           <Card className="py-3">
             <p className="px-3 text-xs text-muted-foreground">ยอดจ่าย</p>
             <p
-              className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base"
+              className={cn(
+                "px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base",
+                auroraNeon && "money-glow"
+              )}
               style={{ color: "var(--expense)" }}
             >
               {formatThb(MOCK_SUMMARY.expense)}
@@ -190,12 +204,18 @@ export function ThemePreview() {
           <Card
             className={cn(
               "py-3",
-              palette === "aurora" && "aurora-surface",
+              isAurora && "aurora-surface",
+              auroraNeon && "neon-glow",
               palette === "neon" && "neon-glow"
             )}
           >
             <p className="px-3 text-xs text-muted-foreground">คงเหลือ</p>
-            <p className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base">
+            <p
+              className={cn(
+                "px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base",
+                auroraNeon && "money-glow"
+              )}
+            >
               {formatThb(MOCK_SUMMARY.balance)}
             </p>
           </Card>
@@ -275,7 +295,10 @@ export function ThemePreview() {
                     </div>
                   </div>
                   <span
-                    className="shrink-0 text-sm font-medium tabular-nums"
+                    className={cn(
+                      "shrink-0 text-sm font-medium tabular-nums",
+                      auroraNeon && "money-glow"
+                    )}
                     style={{ color: income ? "var(--income)" : "var(--expense)" }}
                   >
                     {income ? "+" : "−"}
@@ -297,8 +320,8 @@ export function ThemePreview() {
             <Button
               className={cn(
                 "h-11 flex-1 text-base",
-                palette === "aurora" && "aurora-surface",
-                palette === "neon" && "neon-glow"
+                isAurora && "aurora-surface",
+                (auroraNeon || palette === "neon") && "neon-glow"
               )}
             >
               บันทึกรายการ
@@ -341,8 +364,8 @@ export function ThemePreview() {
                 <span
                   className={cn(
                     "flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg",
-                    palette === "aurora" && "aurora-surface",
-                    palette === "neon" && "neon-glow"
+                    isAurora && "aurora-surface",
+                    (auroraNeon || palette === "neon") && "neon-glow"
                   )}
                 >
                   <Plus className="size-6" aria-hidden />
@@ -356,7 +379,7 @@ export function ThemePreview() {
       {/* แถบควบคุมจริง: สลับพาเลตต์ + โหมด — นิ้วโป้งเดียวถึง */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 py-3">
-          <div className="grid flex-1 grid-cols-4 gap-2">
+          <div className="grid flex-1 grid-cols-5 gap-1.5">
             {PALETTES.map(({ id, name, swatch }) => (
               <button
                 key={id}
@@ -364,7 +387,7 @@ export function ThemePreview() {
                 aria-pressed={palette === id}
                 onClick={() => setPalette(id)}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border text-xs font-medium transition-colors",
+                  "flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-[10px] font-medium leading-tight transition-colors",
                   palette === id
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border text-muted-foreground"
