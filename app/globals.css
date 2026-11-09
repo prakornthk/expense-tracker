@@ -143,161 +143,289 @@
   --expense: oklch(0.70 0.19 25);
 }
 
-/* — 1. เขียวมรกต (Emerald) — */
-[data-palette="emerald"] {
-  --background: oklch(0.985 0.01 163);
-  --foreground: oklch(0.19 0.03 168);
-  --card: oklch(0.995 0.005 163);
-  --card-foreground: oklch(0.19 0.03 168);
-  --popover: oklch(0.995 0.005 163);
-  --popover-foreground: oklch(0.19 0.03 168);
-  --primary: oklch(0.55 0.13 163);
-  --primary-foreground: oklch(0.985 0.01 163);
-  --secondary: oklch(0.955 0.03 163);
-  --secondary-foreground: oklch(0.3 0.06 165);
-  --muted: oklch(0.955 0.02 163);
-  --muted-foreground: oklch(0.5 0.05 165);
-  --accent: oklch(0.945 0.045 163);
-  --accent-foreground: oklch(0.3 0.07 165);
+/* ===== พาเลตต์รอบสอง (ATLA-601) — 4 ทิศทาง "ทันสมัย สายเทค" =====
+   ทุกพาเลตต์มี light/dark (Terminal/Neon เป็น dark-first)
+   สีเชิงความหมายต่อพาเลตต์: รายรับ = เขียวโทน tech ของพาเลตต์นั้น (--income)
+   รายจ่าย = แดง-ส้ม muted (--expense) แยกออกจาก accent ชัดทันที */
+
+/* — 1. Sleek SaaS (สาย Linear/Vercel/Stripe) — เส้นบาง เงานุ่ม accent ม่วงไฟฟ้า — */
+[data-palette="saas"] {
+  --income: oklch(0.55 0.16 152);
+  --expense: oklch(0.55 0.15 32);
+  --background: oklch(0.985 0.004 285);
+  --foreground: oklch(0.16 0.015 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.015 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.015 285);
+  --primary: oklch(0.53 0.23 285);
+  --primary-foreground: oklch(0.985 0.005 285);
+  --secondary: oklch(0.955 0.012 285);
+  --secondary-foreground: oklch(0.28 0.03 285);
+  --muted: oklch(0.958 0.008 285);
+  --muted-foreground: oklch(0.5 0.02 286);
+  --accent: oklch(0.94 0.025 285);
+  --accent-foreground: oklch(0.3 0.06 285);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.02 163);
-  --input: oklch(0.9 0.02 163);
-  --ring: oklch(0.65 0.12 163);
-  --chart-1: oklch(0.7 0.12 163);
-  --chart-2: oklch(0.62 0.13 163);
-  --chart-3: oklch(0.55 0.13 163);
-  --chart-4: oklch(0.45 0.1 165);
-  --chart-5: oklch(0.35 0.07 168);
+  --border: oklch(0.915 0.01 285);
+  --input: oklch(0.915 0.01 285);
+  --ring: oklch(0.6 0.19 285);
+  --chart-1: oklch(0.58 0.21 285);
+  --chart-2: oklch(0.5 0.19 290);
+  --chart-3: oklch(0.42 0.15 292);
+  --chart-4: oklch(0.35 0.1 294);
+  --chart-5: oklch(0.28 0.06 296);
 }
 
-.dark[data-palette="emerald"] {
-  --background: oklch(0.17 0.02 168);
-  --foreground: oklch(0.96 0.01 163);
-  --card: oklch(0.22 0.025 168);
-  --card-foreground: oklch(0.96 0.01 163);
-  --popover: oklch(0.22 0.025 168);
-  --popover-foreground: oklch(0.96 0.01 163);
-  --primary: oklch(0.75 0.13 163);
-  --primary-foreground: oklch(0.2 0.05 168);
-  --secondary: oklch(0.28 0.035 166);
-  --secondary-foreground: oklch(0.92 0.02 163);
-  --muted: oklch(0.28 0.03 166);
-  --muted-foreground: oklch(0.68 0.03 165);
-  --accent: oklch(0.3 0.045 165);
-  --accent-foreground: oklch(0.93 0.02 163);
+.dark[data-palette="saas"] {
+  --income: oklch(0.74 0.16 152);
+  --expense: oklch(0.7 0.14 30);
+  --background: oklch(0.145 0.01 285);
+  --foreground: oklch(0.965 0.008 285);
+  --card: oklch(0.19 0.012 285);
+  --card-foreground: oklch(0.965 0.008 285);
+  --popover: oklch(0.19 0.012 285);
+  --popover-foreground: oklch(0.965 0.008 285);
+  --primary: oklch(0.68 0.2 285);
+  --primary-foreground: oklch(0.16 0.02 285);
+  --secondary: oklch(0.26 0.018 285);
+  --secondary-foreground: oklch(0.93 0.012 285);
+  --muted: oklch(0.26 0.015 285);
+  --muted-foreground: oklch(0.7 0.02 286);
+  --accent: oklch(0.28 0.03 285);
+  --accent-foreground: oklch(0.94 0.015 285);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.96 0.01 163 / 12%);
-  --input: oklch(0.96 0.01 163 / 16%);
-  --ring: oklch(0.6 0.1 163);
-  --chart-1: oklch(0.75 0.12 163);
-  --chart-2: oklch(0.65 0.12 163);
-  --chart-3: oklch(0.55 0.12 163);
-  --chart-4: oklch(0.42 0.08 166);
-  --chart-5: oklch(0.3 0.05 168);
+  --border: oklch(0.96 0.01 285 / 10%);
+  --input: oklch(0.96 0.01 285 / 14%);
+  --ring: oklch(0.62 0.16 285);
+  --chart-1: oklch(0.7 0.19 285);
+  --chart-2: oklch(0.62 0.17 288);
+  --chart-3: oklch(0.52 0.13 290);
+  --chart-4: oklch(0.42 0.09 292);
+  --chart-5: oklch(0.32 0.05 294);
 }
 
-/* — 2. น้ำเงินอินดิโก้ (Indigo) — */
-[data-palette="indigo"] {
-  --background: oklch(0.985 0.008 277);
-  --foreground: oklch(0.19 0.03 278);
-  --card: oklch(0.995 0.004 277);
-  --card-foreground: oklch(0.19 0.03 278);
-  --popover: oklch(0.995 0.004 277);
-  --popover-foreground: oklch(0.19 0.03 278);
-  --primary: oklch(0.5 0.22 277);
-  --primary-foreground: oklch(0.985 0.005 277);
-  --secondary: oklch(0.945 0.025 277);
-  --secondary-foreground: oklch(0.3 0.07 278);
-  --muted: oklch(0.95 0.02 277);
-  --muted-foreground: oklch(0.5 0.05 278);
-  --accent: oklch(0.93 0.04 277);
-  --accent-foreground: oklch(0.3 0.09 278);
+/* — 2. Terminal/Dev — ดำสนิท + amber accent + ฟอนต์ mono (dark-first) — */
+[data-palette="terminal"] {
+  --income: oklch(0.5 0.15 150);
+  --expense: oklch(0.5 0.14 33);
+  --background: oklch(0.98 0.005 110);
+  --foreground: oklch(0.22 0.02 130);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.02 130);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.02 130);
+  --primary: oklch(0.6 0.13 80);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.95 0.015 100);
+  --secondary-foreground: oklch(0.3 0.03 95);
+  --muted: oklch(0.95 0.012 100);
+  --muted-foreground: oklch(0.48 0.025 100);
+  --accent: oklch(0.93 0.03 100);
+  --accent-foreground: oklch(0.32 0.05 95);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.02 277);
-  --input: oklch(0.9 0.02 277);
-  --ring: oklch(0.6 0.18 277);
-  --chart-1: oklch(0.68 0.16 277);
-  --chart-2: oklch(0.6 0.18 277);
-  --chart-3: oklch(0.52 0.19 277);
-  --chart-4: oklch(0.42 0.14 279);
-  --chart-5: oklch(0.32 0.09 280);
+  --border: oklch(0.88 0.015 110);
+  --input: oklch(0.88 0.015 110);
+  --ring: oklch(0.62 0.11 80);
+  --chart-1: oklch(0.7 0.13 82);
+  --chart-2: oklch(0.6 0.11 88);
+  --chart-3: oklch(0.5 0.09 92);
+  --chart-4: oklch(0.4 0.07 96);
+  --chart-5: oklch(0.3 0.05 100);
 }
 
-.dark[data-palette="indigo"] {
-  --background: oklch(0.17 0.025 278);
-  --foreground: oklch(0.96 0.01 277);
-  --card: oklch(0.22 0.03 278);
-  --card-foreground: oklch(0.96 0.01 277);
-  --popover: oklch(0.22 0.03 278);
-  --popover-foreground: oklch(0.96 0.01 277);
-  --primary: oklch(0.7 0.16 277);
-  --primary-foreground: oklch(0.18 0.06 278);
-  --secondary: oklch(0.28 0.04 278);
-  --secondary-foreground: oklch(0.92 0.02 277);
-  --muted: oklch(0.28 0.035 278);
-  --muted-foreground: oklch(0.68 0.03 278);
-  --accent: oklch(0.3 0.055 278);
-  --accent-foreground: oklch(0.93 0.02 277);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.96 0.01 277 / 12%);
-  --input: oklch(0.96 0.01 277 / 16%);
-  --ring: oklch(0.58 0.14 277);
-  --chart-1: oklch(0.72 0.15 277);
-  --chart-2: oklch(0.62 0.16 277);
-  --chart-3: oklch(0.52 0.17 277);
-  --chart-4: oklch(0.4 0.12 279);
-  --chart-5: oklch(0.3 0.08 280);
+.dark[data-palette="terminal"] {
+  --income: oklch(0.78 0.17 150);
+  --expense: oklch(0.68 0.14 35);
+  --background: oklch(0.04 0 0);
+  --foreground: oklch(0.87 0.02 140);
+  --card: oklch(0.09 0.01 140);
+  --card-foreground: oklch(0.87 0.02 140);
+  --popover: oklch(0.09 0.01 140);
+  --popover-foreground: oklch(0.87 0.02 140);
+  --primary: oklch(0.78 0.15 85);
+  --primary-foreground: oklch(0.15 0.03 80);
+  --secondary: oklch(0.16 0.015 140);
+  --secondary-foreground: oklch(0.8 0.02 140);
+  --muted: oklch(0.14 0.012 140);
+  --muted-foreground: oklch(0.62 0.02 140);
+  --accent: oklch(0.18 0.02 140);
+  --accent-foreground: oklch(0.85 0.03 100);
+  --destructive: oklch(0.66 0.18 30);
+  --border: oklch(0.85 0.02 140 / 14%);
+  --input: oklch(0.85 0.02 140 / 18%);
+  --ring: oklch(0.7 0.13 85);
+  --chart-1: oklch(0.8 0.14 85);
+  --chart-2: oklch(0.72 0.13 90);
+  --chart-3: oklch(0.6 0.1 95);
+  --chart-4: oklch(0.48 0.08 100);
+  --chart-5: oklch(0.36 0.05 105);
 }
 
-/* — 3. อำพัน-ส้ม (Amber) — */
-[data-palette="amber"] {
-  --background: oklch(0.985 0.012 80);
-  --foreground: oklch(0.2 0.035 65);
-  --card: oklch(0.995 0.006 80);
-  --card-foreground: oklch(0.2 0.035 65);
-  --popover: oklch(0.995 0.006 80);
-  --popover-foreground: oklch(0.2 0.035 65);
-  --primary: oklch(0.68 0.16 60);
-  --primary-foreground: oklch(0.22 0.06 60);
-  --secondary: oklch(0.95 0.03 80);
-  --secondary-foreground: oklch(0.32 0.06 65);
-  --muted: oklch(0.95 0.025 80);
-  --muted-foreground: oklch(0.5 0.05 65);
-  --accent: oklch(0.93 0.055 78);
-  --accent-foreground: oklch(0.32 0.08 65);
+/* — 3. Aurora/Gradient — ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB — */
+[data-palette="aurora"] {
+  --income: oklch(0.55 0.15 168);
+  --expense: oklch(0.52 0.16 30);
+  --background: oklch(0.98 0.01 280);
+  --foreground: oklch(0.2 0.03 285);
+  --card: oklch(0.995 0.004 280);
+  --card-foreground: oklch(0.2 0.03 285);
+  --popover: oklch(0.995 0.004 280);
+  --popover-foreground: oklch(0.2 0.03 285);
+  --primary: oklch(0.54 0.2 290);
+  --primary-foreground: oklch(0.985 0.005 290);
+  --secondary: oklch(0.945 0.02 275);
+  --secondary-foreground: oklch(0.3 0.05 280);
+  --muted: oklch(0.95 0.015 275);
+  --muted-foreground: oklch(0.5 0.03 282);
+  --accent: oklch(0.93 0.03 275);
+  --accent-foreground: oklch(0.3 0.07 280);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.03 80);
-  --input: oklch(0.9 0.03 80);
-  --ring: oklch(0.7 0.14 65);
-  --chart-1: oklch(0.78 0.14 75);
-  --chart-2: oklch(0.7 0.15 65);
-  --chart-3: oklch(0.62 0.15 55);
-  --chart-4: oklch(0.5 0.11 55);
-  --chart-5: oklch(0.36 0.08 58);
+  --border: oklch(0.9 0.015 278);
+  --input: oklch(0.9 0.015 278);
+  --ring: oklch(0.6 0.16 285);
+  --chart-1: oklch(0.55 0.2 295);
+  --chart-2: oklch(0.55 0.17 260);
+  --chart-3: oklch(0.6 0.12 220);
+  --chart-4: oklch(0.62 0.11 190);
+  --chart-5: oklch(0.62 0.13 165);
 }
 
-.dark[data-palette="amber"] {
-  --background: oklch(0.18 0.02 65);
-  --foreground: oklch(0.95 0.015 80);
-  --card: oklch(0.23 0.025 65);
-  --card-foreground: oklch(0.95 0.015 80);
-  --popover: oklch(0.23 0.025 65);
-  --popover-foreground: oklch(0.95 0.015 80);
-  --primary: oklch(0.76 0.15 72);
-  --primary-foreground: oklch(0.22 0.06 65);
-  --secondary: oklch(0.29 0.04 68);
-  --secondary-foreground: oklch(0.92 0.02 75);
-  --muted: oklch(0.29 0.035 68);
-  --muted-foreground: oklch(0.7 0.03 70);
-  --accent: oklch(0.32 0.06 70);
-  --accent-foreground: oklch(0.93 0.03 78);
+.dark[data-palette="aurora"] {
+  --income: oklch(0.68 0.15 168);
+  --expense: oklch(0.64 0.15 28);
+  --background: oklch(0.16 0.03 282);
+  --foreground: oklch(0.95 0.015 280);
+  --card: oklch(0.21 0.035 282);
+  --card-foreground: oklch(0.95 0.015 280);
+  --popover: oklch(0.21 0.035 282);
+  --popover-foreground: oklch(0.95 0.015 280);
+  --primary: oklch(0.7 0.16 290);
+  --primary-foreground: oklch(0.17 0.04 285);
+  --secondary: oklch(0.27 0.04 280);
+  --secondary-foreground: oklch(0.92 0.02 278);
+  --muted: oklch(0.26 0.035 280);
+  --muted-foreground: oklch(0.7 0.03 282);
+  --accent: oklch(0.3 0.05 280);
+  --accent-foreground: oklch(0.93 0.02 278);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.95 0.015 80 / 12%);
-  --input: oklch(0.95 0.015 80 / 16%);
-  --ring: oklch(0.62 0.12 70);
-  --chart-1: oklch(0.78 0.13 78);
-  --chart-2: oklch(0.7 0.14 70);
-  --chart-3: oklch(0.6 0.14 60);
-  --chart-4: oklch(0.46 0.1 58);
-  --chart-5: oklch(0.34 0.07 60);
+  --border: oklch(0.95 0.02 280 / 12%);
+  --input: oklch(0.95 0.02 280 / 16%);
+  --ring: oklch(0.62 0.14 288);
+  --chart-1: oklch(0.68 0.18 295);
+  --chart-2: oklch(0.66 0.15 260);
+  --chart-3: oklch(0.7 0.11 220);
+  --chart-4: oklch(0.7 0.1 190);
+  --chart-5: oklch(0.7 0.12 165);
+}
+
+/* — 4. Neon dark — ดำ + ม่วงแดงนีออนมี glow (dark-first) — */
+[data-palette="neon"] {
+  --income: oklch(0.52 0.16 150);
+  --expense: oklch(0.52 0.15 38);
+  --background: oklch(0.98 0.008 330);
+  --foreground: oklch(0.2 0.03 330);
+  --card: oklch(0.995 0.004 330);
+  --card-foreground: oklch(0.2 0.03 330);
+  --popover: oklch(0.995 0.004 330);
+  --popover-foreground: oklch(0.2 0.03 330);
+  --primary: oklch(0.55 0.23 345);
+  --primary-foreground: oklch(0.985 0.005 345);
+  --secondary: oklch(0.95 0.02 335);
+  --secondary-foreground: oklch(0.3 0.05 335);
+  --muted: oklch(0.95 0.015 335);
+  --muted-foreground: oklch(0.5 0.03 335);
+  --accent: oklch(0.93 0.035 340);
+  --accent-foreground: oklch(0.3 0.07 340);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.9 0.015 335);
+  --input: oklch(0.9 0.015 335);
+  --ring: oklch(0.6 0.19 345);
+  --chart-1: oklch(0.55 0.2 345);
+  --chart-2: oklch(0.5 0.16 300);
+  --chart-3: oklch(0.55 0.12 265);
+  --chart-4: oklch(0.6 0.1 225);
+  --chart-5: oklch(0.65 0.12 150);
+}
+
+.dark[data-palette="neon"] {
+  --income: oklch(0.8 0.2 150);
+  --expense: oklch(0.66 0.16 40);
+  --background: oklch(0.08 0.015 320);
+  --foreground: oklch(0.94 0.02 330);
+  --card: oklch(0.13 0.025 320);
+  --card-foreground: oklch(0.94 0.02 330);
+  --popover: oklch(0.13 0.025 320);
+  --popover-foreground: oklch(0.94 0.02 330);
+  --primary: oklch(0.67 0.25 345);
+  --primary-foreground: oklch(0.14 0.02 345);
+  --secondary: oklch(0.2 0.03 320);
+  --secondary-foreground: oklch(0.9 0.02 330);
+  --muted: oklch(0.18 0.025 320);
+  --muted-foreground: oklch(0.65 0.03 330);
+  --accent: oklch(0.24 0.04 330);
+  --accent-foreground: oklch(0.92 0.02 335);
+  --destructive: oklch(0.64 0.2 28);
+  --border: oklch(0.9 0.03 335 / 14%);
+  --input: oklch(0.9 0.03 335 / 18%);
+  --ring: oklch(0.65 0.2 345);
+  --chart-1: oklch(0.68 0.24 345);
+  --chart-2: oklch(0.6 0.2 300);
+  --chart-3: oklch(0.6 0.15 265);
+  --chart-4: oklch(0.7 0.14 220);
+  --chart-5: oklch(0.75 0.14 80);
+}
+
+/* ===== เอฟเฟกต์พิเศษต่อพาเลตต์ (ใช้เฉพาะ /theme-preview) ===== */
+
+/* Aurora: ไล่เฉด aurora บน hero balance card / ปุ่มหลัก / FAB */
+[data-palette="aurora"] .aurora-surface {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.52 0.18 300),
+    oklch(0.5 0.17 262) 42%,
+    oklch(0.55 0.13 215) 68%,
+    oklch(0.6 0.14 172)
+  );
+  border-color: transparent;
+  color: oklch(0.98 0.01 200);
+}
+[data-palette="aurora"] .aurora-surface .text-muted-foreground {
+  color: oklch(0.96 0.02 200 / 0.72);
+}
+.dark[data-palette="aurora"] .aurora-surface {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.42 0.16 300),
+    oklch(0.4 0.15 262) 42%,
+    oklch(0.45 0.11 215) 68%,
+    oklch(0.5 0.12 172)
+  );
+}
+
+/* Neon: glow รอบปุ่มหลัก/FAB/hero — เด่นเต็มที่ในโหมดมืด */
+[data-palette="neon"] .neon-glow {
+  box-shadow:
+    0 0 10px 1px color-mix(in oklch, var(--primary) 40%, transparent),
+    0 0 26px 2px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.dark[data-palette="neon"] .neon-glow {
+  box-shadow:
+    0 0 12px 2px color-mix(in oklch, var(--primary) 60%, transparent),
+    0 0 34px 4px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+.dark[data-palette="neon"] [data-slot="card"] {
+  box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 7%, transparent);
+}
+
+/* Sleek SaaS: เงานุ่มบนการ์ด (โหมดมืด) */
+.dark[data-palette="saas"] [data-slot="card"] {
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
+}
+
+/* Terminal: ฟอนต์ mono ในจุดตัวเลข/หัวข้อเล็ก */
+[data-palette="terminal"] .tabular-nums,
+[data-palette="terminal"] .text-xs,
+[data-palette="terminal"] [data-slot="card-title"] {
+  font-family: var(--font-mono);
 }

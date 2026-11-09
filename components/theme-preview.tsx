@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -27,13 +27,18 @@ import { cn } from "@/lib/utils";
 import type { CategoryBreakdownRow } from "@/lib/dashboard";
 import type { TransactionType } from "@/lib/types";
 
-type PaletteId = "emerald" | "indigo" | "amber";
+type PaletteId = "saas" | "terminal" | "aurora" | "neon";
 type Mode = "light" | "dark";
 
 const PALETTES: { id: PaletteId; name: string; swatch: string }[] = [
-  { id: "emerald", name: "เขียวมรกต", swatch: "oklch(0.55 0.13 163)" },
-  { id: "indigo", name: "อินดิโก้", swatch: "oklch(0.5 0.22 277)" },
-  { id: "amber", name: "อำพัน-ส้ม", swatch: "oklch(0.68 0.16 60)" },
+  { id: "saas", name: "Sleek SaaS", swatch: "oklch(0.53 0.23 285)" },
+  { id: "terminal", name: "Terminal", swatch: "oklch(0.78 0.15 85)" },
+  {
+    id: "aurora",
+    name: "Aurora",
+    swatch: "linear-gradient(135deg, oklch(0.55 0.18 300), oklch(0.6 0.14 172))",
+  },
+  { id: "neon", name: "Neon dark", swatch: "oklch(0.67 0.25 345)" },
 ];
 
 // ข้อมูลตัวอย่าง (mock) — ไม่ต่อฐานข้อมูลจริง
@@ -63,12 +68,27 @@ const NAV_ITEMS = [
 ];
 
 /**
- * หน้าตัวอย่าง 3 พาเลตต์ accent (ATLA-599 Stage A) — สลับพาเลตต์/โหมดได้ทันที
+ * หน้าตัวอย่าง 4 พาเลตต์สายเทค (ATLA-601 รอบสอง) — สลับพาเลตต์/โหมดได้ทันที
  * สีทับด้วย CSS vars บน wrapper ([data-theme-scope]) ไม่กระทบแอปจริง
  */
+function subscribePrefersDark(onChange: () => void) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
 export function ThemePreview() {
-  const [palette, setPalette] = useState<PaletteId>("emerald");
-  const [mode, setMode] = useState<Mode>("light");
+  const [palette, setPalette] = useState<PaletteId>("saas");
+  const [modeOverride, setModeOverride] = useState<Mode | null>(null);
+
+  // default ตามระบบมือถือ (server snapshot = dark โหมดพระเอก) — ผู้ใช้สลับทับได้
+  const systemDark = useSyncExternalStore(
+    subscribePrefersDark,
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => true
+  );
+  const mode: Mode = modeOverride ?? (systemDark ? "dark" : "light");
+  const setMode = (m: Mode) => setModeOverride(m);
 
   return (
     <div
@@ -81,12 +101,13 @@ export function ThemePreview() {
     >
       <div className="mx-auto w-full max-w-2xl px-4 pb-40 pt-4">
         <div className="mb-1 flex items-center justify-between">
-          <h1 className="text-lg font-semibold">ตัวอย่างสี accent</h1>
-          <p className="text-xs text-muted-foreground">ATLA-599 Stage A</p>
+          <h1 className="text-lg font-semibold">ตัวอย่างสี 4 ทิศทางสายเทค</h1>
+          <p className="text-xs text-muted-foreground">ATLA-601 · รอบสอง</p>
         </div>
         <p className="mb-4 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
           หน้านี้เป็นตัวอย่างเพื่อการตัดสินใจเท่านั้น — ยังไม่ใช่สีจริงของแอป
-          ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง สีรายรับเขียว/รายจ่ายแดงตายตัวทุกพาเลตต์
+          ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง รายรับเขียวโทน tech / รายจ่ายแดง-ส้ม
+          muted แยกออกจาก accent ชัดทุกพาเลตต์
         </p>
 
         {/* โหมด light/dark */}
@@ -166,7 +187,13 @@ export function ThemePreview() {
               {formatThb(MOCK_SUMMARY.expense)}
             </p>
           </Card>
-          <Card className="py-3">
+          <Card
+            className={cn(
+              "py-3",
+              palette === "aurora" && "aurora-surface",
+              palette === "neon" && "neon-glow"
+            )}
+          >
             <p className="px-3 text-xs text-muted-foreground">คงเหลือ</p>
             <p className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base">
               {formatThb(MOCK_SUMMARY.balance)}
@@ -267,7 +294,15 @@ export function ThemePreview() {
             <CardDescription>default / secondary / outline / destructive</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button className="h-11 flex-1 text-base">บันทึกรายการ</Button>
+            <Button
+              className={cn(
+                "h-11 flex-1 text-base",
+                palette === "aurora" && "aurora-surface",
+                palette === "neon" && "neon-glow"
+              )}
+            >
+              บันทึกรายการ
+            </Button>
             <Button variant="secondary" className="h-11 flex-1 text-base">
               รอง
             </Button>
@@ -303,7 +338,13 @@ export function ThemePreview() {
                 ))}
               </div>
               <div className="relative flex h-20 items-center justify-end bg-background px-4">
-                <span className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+                <span
+                  className={cn(
+                    "flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg",
+                    palette === "aurora" && "aurora-surface",
+                    palette === "neon" && "neon-glow"
+                  )}
+                >
                   <Plus className="size-6" aria-hidden />
                 </span>
               </div>
@@ -315,7 +356,7 @@ export function ThemePreview() {
       {/* แถบควบคุมจริง: สลับพาเลตต์ + โหมด — นิ้วโป้งเดียวถึง */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 py-3">
-          <div className="grid flex-1 grid-cols-3 gap-2">
+          <div className="grid flex-1 grid-cols-4 gap-2">
             {PALETTES.map(({ id, name, swatch }) => (
               <button
                 key={id}

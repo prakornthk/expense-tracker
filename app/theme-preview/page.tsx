@@ -4,7 +4,7 @@ import { ThemePreview } from "@/components/theme-preview";
 export const metadata: Metadata = {
   title: "ตัวอย่างสี accent — Expense Tracker",
   description:
-    "หน้าตัวอย่าง 3 พาเลตต์สี accent (light/dark) เพื่อการตัดสินใจ — ไม่กระทบข้อมูลจริง",
+    "หน้าตัวอย่าง 4 พาเลตต์สายเทค (light/dark) เพื่อการตัดสินใจ — ไม่กระทบข้อมูลจริง",
   robots: { index: false, follow: false },
 };
 
