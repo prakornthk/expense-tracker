@@ -2,12 +2,13 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, ReceiptText, Tags, LogOut } from "lucide-react";
+import { LayoutDashboard, ReceiptText, Tags, ClipboardCheck, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const links = [
   { href: "/", label: "หน้าแรก", icon: LayoutDashboard },
   { href: "/transactions", label: "รายการ", icon: ReceiptText },
+  { href: "/audit", label: "ตรวจสอบ", icon: ClipboardCheck },
   { href: "/categories", label: "หมวด", icon: Tags },
 ];
 

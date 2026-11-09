@@ -32,3 +32,12 @@ export interface Transaction {
 export interface TransactionWithCategory extends Transaction {
   category_name: string | null;
 }
+
+export interface MonthSummary {
+  /** YYYY-MM */
+  month: string;
+  incomeSatang: number;
+  expenseSatang: number;
+  /** = รับ − จ่าย (หน่วยสตางค์) */
+  balanceSatang: number;
+}
