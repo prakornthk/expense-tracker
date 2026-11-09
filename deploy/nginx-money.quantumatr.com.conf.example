@@ -17,9 +17,9 @@ server {
     http2 on;
     server_name money.quantumatr.com;
 
-    # แก้ path ตาม cert wildcard จริงบน host
-    ssl_certificate     /etc/nginx/ssl/quantumatr.com.crt;
-    ssl_certificate_key /etc/nginx/ssl/quantumatr.com.key;
+    # cert wildcard *.quantumatr.com — ไฟล์เดียวกับ app.quantumatr.com
+    ssl_certificate     /etc/nginx/ssl/app.quantumatr.com.crt;
+    ssl_certificate_key /etc/nginx/ssl/app.quantumatr.com.key;
 
     location / {
         proxy_pass http://127.0.0.1:8120;
