@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownLeft, ArrowUpRight, Loader2, SlidersHorizontal } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Loader2, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TransactionForm, type TransactionFormValues } from "@/components/transaction-form";
 import { todayBangkok } from "@/lib/datetime";
@@ -14,15 +13,96 @@ import { cn } from "@/lib/utils";
 import type { Category, TransactionType } from "@/lib/types";
 
 /**
- * แถบจดด่วน — ติดทุกหน้า: พิมพ์ `60 กาแฟ` + Enter = บันทึกทันที
+ * แถบจดด่วน — ติดทุกหน้า: พิมพ์ `60 กาแฟ` + Enter = บันทึกทันที (flow เดิม ห้ามพัง)
  * default: ประเภท = รายจ่าย, วันที่ = วันนี้ (Asia/Bangkok) — สลับรายรับได้ก่อน Enter
- * ปุ่ม "ฟอร์มเต็ม" เปิดแก้วันที่/ประเภท/หมวดชัดเจนก่อนบันทึก
+ * FAB มุมขวาล่างเปิดจดด่วนชุดเดียวกันใน bottom sheet (ลากนิ้วปิดได้)
  */
-export function QuickEntry() {
+
+/** โลจิกจดด่วน shared ระหว่างแถบบน + bottom sheet จาก FAB */
+function useQuickEntry(onSaved?: () => void) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [type, setType] = useState<TransactionType>("expense");
   const [busy, setBusy] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
+    };
+  }, []);
+
+  const submit = useCallback(
+    async (event?: FormEvent) => {
+      event?.preventDefault();
+      const value = text.trim();
+      if (!value || busy) return false;
+      setBusy(true);
+      try {
+        const response = await fetch("/api/quick-entry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: value, type }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
+          return false;
+        }
+        const label = data.type === "income" ? "รับ" : "จ่าย";
+        const category = data.category_name ? ` • ${data.category_name}` : " • ไม่มีหมวด";
+        toast.success(`บันทึกแล้ว: ${label} ${formatThb(data.amount)}${category}`);
+        setText("");
+        setType("expense");
+        setSavedAt(Date.now());
+        if (savedTimer.current) clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => setSavedAt(0), 1300);
+        onSaved?.();
+        router.refresh();
+        return true;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [text, busy, type, router, onSaved]
+  );
+
+  return { text, setText, type, setType, busy, savedAt, submit };
+}
+
+/** spring checkmark ลอยกลางจอตอนบันทึกสำเร็จ (motion กลุ่ม ก) */
+function SpringCheckmark({ show }: { show: boolean }) {
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.2 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.6 }}
+          transition={{ type: "spring", stiffness: 520, damping: 18 }}
+          className="pointer-events-none fixed inset-x-0 top-[38%] z-50 flex justify-center"
+          aria-hidden
+        >
+          <span className="income-tint flex size-20 items-center justify-center rounded-full shadow-lg backdrop-blur">
+            <Check className="size-10" strokeWidth={3} />
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+interface QuickEntryFieldsProps {
+  entry: ReturnType<typeof useQuickEntry>;
+  autoFocus?: boolean;
+  idPrefix: string;
+}
+
+/** ส่วน UI จดด่วน (toggle รับ/จ่าย + ช่องบรรทัดเดียว + บันทึก + ฟอร์มเต็ม) */
+function QuickEntryFields({ entry, autoFocus, idPrefix }: QuickEntryFieldsProps) {
+  const router = useRouter();
+  const { text, setText, type, setType, busy, savedAt, submit } = entry;
   const [fullOpen, setFullOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [fullBusy, setFullBusy] = useState(false);
@@ -46,33 +126,6 @@ export function QuickEntry() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadCategories();
   }, [fullOpen, loadCategories]);
-
-  async function handleQuickSubmit(event: FormEvent) {
-    event.preventDefault();
-    const value = text.trim();
-    if (!value || busy) return;
-    setBusy(true);
-    try {
-      const response = await fetch("/api/quick-entry", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: value, type }),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
-        return;
-      }
-      const label = data.type === "income" ? "รับ" : "จ่าย";
-      const category = data.category_name ? ` • ${data.category_name}` : " • ไม่มีหมวด";
-      toast.success(`บันทึกแล้ว: ${label} ${formatThb(data.amount)}${category}`);
-      setText("");
-      setType("expense");
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  }
 
   function openFullForm() {
     setFullValues({
@@ -119,93 +172,115 @@ export function QuickEntry() {
   }
 
   return (
+    <>
+      <SpringCheckmark show={savedAt > 0} />
+      <form onSubmit={(e) => void submit(e)} className="flex items-center gap-2">
+        <div className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5">
+          <button
+            type="button"
+            aria-pressed={type === "expense"}
+            onClick={() => setType("expense")}
+            className={cn(
+              "flex h-9 items-center gap-1 rounded-md px-2.5 text-sm font-medium transition-colors",
+              type === "expense"
+                ? "bg-background shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ArrowUpRight className="expense-tint size-4 rounded-full" aria-hidden />
+            จ่าย
+          </button>
+          <button
+            type="button"
+            aria-pressed={type === "income"}
+            onClick={() => setType("income")}
+            className={cn(
+              "flex h-9 items-center gap-1 rounded-md px-2.5 text-sm font-medium transition-colors",
+              type === "income"
+                ? "bg-background shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ArrowDownLeft className="income-tint size-4 rounded-full" aria-hidden />
+            รับ
+          </button>
+        </div>
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="จดด่วน เช่น 60 กาแฟ"
+          aria-label="จดรายการบรรทัดเดียว"
+          enterKeyHint="send"
+          autoFocus={autoFocus}
+          className="h-11 flex-1 text-base"
+        />
+        <Button type="submit" disabled={busy || !text.trim()} className="h-11 gap-1.5">
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <ArrowUpRight className="size-4" aria-hidden />
+          )}
+          บันทึก
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={fullOpen ? "ปิดฟอร์มเต็ม" : "เปิดฟอร์มเต็ม"}
+          aria-expanded={fullOpen}
+          onClick={() => (fullOpen ? setFullOpen(false) : openFullForm())}
+          className="h-11 w-11 shrink-0 text-muted-foreground"
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+        </Button>
+      </form>
+      <AnimatePresence initial={false}>
+        {fullOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="pt-4">
+              <TransactionForm
+                idPrefix={idPrefix}
+                categories={categories}
+                initial={fullValues}
+                busy={fullBusy}
+                submitLabel="บันทึกรายการ"
+                onSubmit={handleFullSubmit}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/** แถบจดด่วนติดด้านบนทุกหน้า (flow เดิม) */
+export function QuickEntry() {
+  const entry = useQuickEntry();
+  return (
     <section
       aria-label="จดด่วน"
-      className="sticky top-14 z-10 border-b bg-background/95 backdrop-blur"
+      className="sticky z-10 border-b bg-background/95 backdrop-blur top-[calc(3.5rem+env(safe-area-inset-top))] md:top-14"
     >
-      <div className="mx-auto w-full max-w-2xl px-4 py-3">
-        <form onSubmit={handleQuickSubmit} className="flex items-center gap-2">
-          <div className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5">
-            <button
-              type="button"
-              aria-pressed={type === "expense"}
-              onClick={() => setType("expense")}
-              className={cn(
-                "flex h-9 items-center gap-1 rounded-md px-2.5 text-sm font-medium transition-colors",
-                type === "expense"
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <ArrowUpRight className="size-4 text-destructive" aria-hidden />
-              จ่าย
-            </button>
-            <button
-              type="button"
-              aria-pressed={type === "income"}
-              onClick={() => setType("income")}
-              className={cn(
-                "flex h-9 items-center gap-1 rounded-md px-2.5 text-sm font-medium transition-colors",
-                type === "income"
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <ArrowDownLeft className="size-4 text-emerald-600" aria-hidden />
-              รับ
-            </button>
-          </div>
-          <Input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="จดด่วน เช่น 60 กาแฟ"
-            aria-label="จดรายการบรรทัดเดียว"
-            enterKeyHint="send"
-            className="h-11 flex-1 text-base"
-          />
-          <Button type="submit" disabled={busy || !text.trim()} className="h-11 gap-1.5">
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <ArrowUpRight className="size-4" aria-hidden />
-            )}
-            บันทึก
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={fullOpen ? "ปิดฟอร์มเต็ม" : "เปิดฟอร์มเต็ม"}
-            aria-expanded={fullOpen}
-            onClick={() => (fullOpen ? setFullOpen(false) : openFullForm())}
-            className="h-11 w-11 shrink-0 text-muted-foreground"
-          >
-            <SlidersHorizontal className="size-4" aria-hidden />
-          </Button>
-        </form>
-        <AnimatePresence initial={false}>
-          {fullOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="pt-4">
-                <TransactionForm
-                  idPrefix="quick-full"
-                  categories={categories}
-                  initial={fullValues}
-                  busy={fullBusy}
-                  submitLabel="บันทึกรายการ"
-                  onSubmit={handleFullSubmit}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      <div className="mx-auto w-full max-w-2xl px-4 py-3 safe-x">
+        <QuickEntryFields entry={entry} idPrefix="quick-full" />
       </div>
     </section>
+  );
+}
+
+/** จดด่วนใน bottom sheet ที่เปิดจาก FAB — ชุดโลจิกเดียวกับแถบบน */
+export function QuickEntrySheetContent() {
+  const entry = useQuickEntry();
+  return (
+    <div className="px-4 pb-2 safe-x">
+      <QuickEntryFields entry={entry} idPrefix="sheet-full" autoFocus />
+    </div>
   );
 }

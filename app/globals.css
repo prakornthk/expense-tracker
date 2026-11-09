@@ -20,6 +20,8 @@
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
@@ -49,72 +51,80 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* ===== พาเลตต์ Aurora (มติเจ้าของ ATLA-601) — ฐานจาก preview, implement ใน ATLA-600 =====
+     ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB (.aurora-surface)
+     สีเชิงความหมายตายตัว: รายรับเขียวโทน tech (--income) / รายจ่ายแดง-ส้ม muted (--expense) */
+  --income: oklch(0.55 0.15 168);
+  --expense: oklch(0.52 0.16 30);
+  --background: oklch(0.98 0.01 280);
+  --foreground: oklch(0.2 0.03 285);
+  --card: oklch(0.995 0.004 280);
+  --card-foreground: oklch(0.2 0.03 285);
+  --popover: oklch(0.995 0.004 280);
+  --popover-foreground: oklch(0.2 0.03 285);
+  --primary: oklch(0.54 0.2 290);
+  --primary-foreground: oklch(0.985 0.005 290);
+  --secondary: oklch(0.945 0.02 275);
+  --secondary-foreground: oklch(0.3 0.05 280);
+  --muted: oklch(0.95 0.015 275);
+  --muted-foreground: oklch(0.5 0.03 282);
+  --accent: oklch(0.93 0.03 275);
+  --accent-foreground: oklch(0.3 0.07 280);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: oklch(0.9 0.015 278);
+  --input: oklch(0.9 0.015 278);
+  --ring: oklch(0.6 0.16 285);
+  --chart-1: oklch(0.55 0.2 295);
+  --chart-2: oklch(0.55 0.17 260);
+  --chart-3: oklch(0.6 0.12 220);
+  --chart-4: oklch(0.62 0.11 190);
+  --chart-5: oklch(0.62 0.13 165);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: oklch(0.995 0.004 280);
+  --sidebar-foreground: oklch(0.2 0.03 285);
+  --sidebar-primary: oklch(0.54 0.2 290);
+  --sidebar-primary-foreground: oklch(0.985 0.005 290);
+  --sidebar-accent: oklch(0.93 0.03 275);
+  --sidebar-accent-foreground: oklch(0.3 0.07 280);
+  --sidebar-border: oklch(0.9 0.015 278);
+  --sidebar-ring: oklch(0.6 0.16 285);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Aurora dark — โหมดมืดเป็นพระเอก */
+  --income: oklch(0.68 0.15 168);
+  --expense: oklch(0.64 0.15 28);
+  --background: oklch(0.16 0.03 282);
+  --foreground: oklch(0.95 0.015 280);
+  --card: oklch(0.21 0.035 282);
+  --card-foreground: oklch(0.95 0.015 280);
+  --popover: oklch(0.21 0.035 282);
+  --popover-foreground: oklch(0.95 0.015 280);
+  --primary: oklch(0.7 0.16 290);
+  --primary-foreground: oklch(0.17 0.04 285);
+  --secondary: oklch(0.27 0.04 280);
+  --secondary-foreground: oklch(0.92 0.02 278);
+  --muted: oklch(0.26 0.035 280);
+  --muted-foreground: oklch(0.7 0.03 282);
+  --accent: oklch(0.3 0.05 280);
+  --accent-foreground: oklch(0.93 0.02 278);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: oklch(0.95 0.02 280 / 12%);
+  --input: oklch(0.95 0.02 280 / 16%);
+  --ring: oklch(0.62 0.14 288);
+  --chart-1: oklch(0.68 0.18 295);
+  --chart-2: oklch(0.66 0.15 260);
+  --chart-3: oklch(0.7 0.11 220);
+  --chart-4: oklch(0.7 0.1 190);
+  --chart-5: oklch(0.7 0.12 165);
+  --sidebar: oklch(0.21 0.035 282);
+  --sidebar-foreground: oklch(0.95 0.015 280);
+  --sidebar-primary: oklch(0.7 0.16 290);
+  --sidebar-primary-foreground: oklch(0.17 0.04 285);
+  --sidebar-accent: oklch(0.3 0.05 280);
+  --sidebar-accent-foreground: oklch(0.93 0.02 278);
+  --sidebar-border: oklch(0.95 0.02 280 / 12%);
+  --sidebar-ring: oklch(0.62 0.14 288);
 }
 
 @layer base {
@@ -127,6 +137,54 @@
   html {
     @apply font-sans;
   }
+}
+
+/* ===== Aurora surface (แอปจริง) — ไล่เฉด aurora บน hero balance / ปุ่มหลัก / FAB
+   ค่าเดียวกับ [data-palette="aurora"] ของ /theme-preview เพื่อให้ตรงกับที่เจ้าของเลือก ===== */
+.aurora-surface {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.52 0.18 300),
+    oklch(0.5 0.17 262) 42%,
+    oklch(0.55 0.13 215) 68%,
+    oklch(0.6 0.14 172)
+  );
+  border-color: transparent;
+  color: oklch(0.98 0.01 200);
+}
+.dark .aurora-surface {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.42 0.16 300),
+    oklch(0.4 0.15 262) 42%,
+    oklch(0.45 0.11 215) 68%,
+    oklch(0.5 0.12 172)
+  );
+}
+.aurora-surface .text-muted-foreground {
+  color: oklch(0.96 0.02 200 / 0.72);
+}
+
+/* ไอคอน/พื้นหลังอ่อนของสีเชิงความหมาย (รายรับเขียว / รายจ่ายแดง — ตายตัวทุกโหมด) */
+.income-tint {
+  color: var(--income);
+  background-color: color-mix(in oklch, var(--income) 12%, transparent);
+}
+.expense-tint {
+  color: var(--expense);
+  background-color: color-mix(in oklch, var(--expense) 12%, transparent);
+}
+
+/* ===== Safe-area (iPhone Dynamic Island / home indicator) — ใช้คู่กับ viewport-fit=cover ===== */
+.safe-t {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-b {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* ===== พาเลตต์ตัวอย่าง (ATLA-599 Stage A) — ใช้เฉพาะใน /theme-preview =====

@@ -1,24 +1,40 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatThb } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { TransactionWithCategory } from "@/lib/types";
 
-/** แถวรายการแบบอ่านอย่างเดียว (server component) — ใช้ใน dashboard/audit/review */
+/**
+ * แถวรายการแบบอ่านอย่างเดียว — ใช้ใน dashboard/audit/review
+ * ไหลเข้าลิสต์ตอน mount (motion กลุ่ม ก), สีรายรับเขียว/รายจ่ายแดงตายตัว
+ */
 export function TransactionItem({
   transaction,
   showDate = true,
+  index = 0,
 }: {
   transaction: TransactionWithCategory;
   showDate?: boolean;
+  index?: number;
 }) {
+  const reduceMotion = useReducedMotion();
   const income = transaction.type === "income";
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut", delay: Math.min(index * 0.05, 0.3) }}
+      className="flex items-center justify-between gap-3 py-2"
+    >
       <div className="flex min-w-0 items-center gap-2">
         <span
-          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
-            income ? "bg-secondary" : "bg-muted"
-          }`}
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-full",
+            income ? "income-tint" : "expense-tint"
+          )}
         >
           {income ? (
             <ArrowDownLeft className="size-4" aria-hidden />
@@ -42,10 +58,15 @@ export function TransactionItem({
           </div>
         </div>
       </div>
-      <span className="shrink-0 text-sm font-medium tabular-nums">
+      <span
+        className={cn(
+          "shrink-0 text-sm font-medium tabular-nums",
+          income ? "text-income" : "text-expense"
+        )}
+      >
         {income ? "+" : "−"}
         {formatThb(transaction.amount)}
       </span>
-    </div>
+    </motion.div>
   );
 }

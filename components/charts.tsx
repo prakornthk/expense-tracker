@@ -1,3 +1,6 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
 import { formatThb } from "@/lib/format";
 import type { MonthSummary } from "@/lib/types";
 import type { CategoryBreakdownRow } from "@/lib/dashboard";
@@ -7,7 +10,7 @@ const THAI_MONTHS = [
   "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
 ];
 
-/** breakdown ตามหมวด — แถบรายหมวดแนวนอน (identity อยู่ที่ป้ายชื่อ ไม่ใช่สี) */
+/** breakdown ตามหมวด — แถบรายหมวดแนวนอน (identity อยู่ที่ป้ายชื่อ ไม่ใช่สี) วาดไล่ยาว (motion ข) */
 export function CategoryBarList({
   rows,
   compareRows,
@@ -15,6 +18,7 @@ export function CategoryBarList({
   rows: CategoryBreakdownRow[];
   compareRows?: CategoryBreakdownRow[];
 }) {
+  const reduceMotion = useReducedMotion();
   if (rows.length === 0) {
     return (
       <p className="py-4 text-sm text-muted-foreground">
@@ -53,9 +57,11 @@ export function CategoryBarList({
               role="img"
               aria-label={`${row.category_name ?? "ไม่มีหมวด"} ${formatThb(row.expenseSatang)}`}
             >
-              <div
+              <motion.div
                 className="h-2 rounded-full bg-chart-3"
-                style={{ width: `${pct}%` }}
+                initial={reduceMotion ? false : { width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
               />
             </div>
           </li>
@@ -67,9 +73,10 @@ export function CategoryBarList({
 
 /**
  * แนวโน้ม 6 เดือน — grouped bars รับ/จ่าย (แยกด้วยความสว่าง + legend + ป้ายเดือน
- * — identity ไม่พึ่งสีอย่างเดียว), hover แต่ละแท่งดูยอดผ่าน <title>
+ * — identity ไม่พึ่งสีอย่างเดียว), hover แต่ละแท่งดูยอดผ่าน <title>, วาดทีละแท่ง (motion ข)
  */
 export function TrendChart({ data }: { data: MonthSummary[] }) {
+  const reduceMotion = useReducedMotion();
   const width = 320;
   const height = 130;
   const padding = { top: 8, right: 4, bottom: 18, left: 4 };
@@ -77,6 +84,14 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
   const slot = (width - padding.left - padding.right) / data.length;
   const barWidth = slot / 3; // 2 แท่ง + ช่องไฟ
   const max = Math.max(1, ...data.flatMap((d) => [d.incomeSatang, d.expenseSatang]));
+  const grow = (i: number) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { scaleY: 0 },
+          animate: { scaleY: 1 },
+          transition: { duration: 0.5, ease: "easeOut" as const, delay: 0.15 + i * 0.07 },
+        };
 
   return (
     <div>
@@ -101,26 +116,30 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
           const label = THAI_MONTHS[Number(d.month.slice(5, 7)) - 1];
           return (
             <g key={d.month}>
-              <rect
+              <motion.rect
                 x={x + slot * 0.08}
                 y={padding.top + plotHeight - incomeH}
                 width={barWidth}
                 height={Math.max(incomeH, d.incomeSatang > 0 ? 2 : 0)}
                 rx="2"
                 className="fill-chart-2"
+                style={{ originY: 1, transformBox: "fill-box" }}
+                {...grow(i)}
               >
                 <title>{`${label} รับ ${formatThb(d.incomeSatang)}`}</title>
-              </rect>
-              <rect
+              </motion.rect>
+              <motion.rect
                 x={x + slot * 0.08 + barWidth + 2}
                 y={padding.top + plotHeight - expenseH}
                 width={barWidth}
                 height={Math.max(expenseH, d.expenseSatang > 0 ? 2 : 0)}
                 rx="2"
                 className="fill-chart-5"
+                style={{ originY: 1, transformBox: "fill-box" }}
+                {...grow(i)}
               >
                 <title>{`${label} จ่าย ${formatThb(d.expenseSatang)}`}</title>
-              </rect>
+              </motion.rect>
               <text
                 x={x + slot / 2}
                 y={height - 5}
