@@ -1,6 +1,9 @@
 # nginx vhost ตัวอย่างสำหรับ money.quantumatr.com
-# คัดลอกไป /etc/nginx/sites-available/money.quantumatr.com แล้วแก้ path cert
-# ให้ตรงกับที่มีจริงบน host (ดู pattern เดิมของ app.quantumatr.com ที่ /etc/nginx/ssl/)
+# วางไฟล์ที่ /etc/nginx/quantum-vhosts/money.quantumatr.com.conf
+# (dir ที่กรง quantum-deploy เขียนได้ — nginx include อัตโนมัติผ่าน
+#  conf.d/quantum-include.conf, ไม่ใช่ระบบ sites-available/sites-enabled)
+# แก้ path cert ให้ตรง cert wildcard *.quantumatr.com ที่ /etc/nginx/ssl/
+# (ไฟล์เดียวกับ app.quantumatr.com — ดู pattern เดิมบน host)
 # ห้ามใส่ secret ลงไฟล์นี้ — cert key อยู่บน host เท่านั้น
 
 server {
@@ -14,12 +17,12 @@ server {
     http2 on;
     server_name money.quantumatr.com;
 
-    # แก้ path ตาม cert จริงบน host
-    ssl_certificate     /etc/nginx/ssl/money.quantumatr.com.crt;
-    ssl_certificate_key /etc/nginx/ssl/money.quantumatr.com.key;
+    # cert wildcard *.quantumatr.com — ไฟล์เดียวกับ app.quantumatr.com
+    ssl_certificate     /etc/nginx/ssl/app.quantumatr.com.crt;
+    ssl_certificate_key /etc/nginx/ssl/app.quantumatr.com.key;
 
     location / {
-        proxy_pass http://127.0.0.1:3010;
+        proxy_pass http://127.0.0.1:8120;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
