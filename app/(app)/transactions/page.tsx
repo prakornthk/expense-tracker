@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TransactionForm, type TransactionFormValues } from "@/components/transaction-form";
-import { displayQueuedQuick, removeFromQueue, type QueuedEntry } from "@/lib/offline-queue";
+import { displayQueuedQuick, removeFromQueue, QUEUE_SYNCED_EVENT, type QueuedEntry } from "@/lib/offline-queue";
 import { useSyncQueue } from "@/lib/use-sync-queue";
 import { formatThb } from "@/lib/format";
 import type { Category, TransactionWithCategory } from "@/lib/types";
@@ -101,6 +101,11 @@ export default function TransactionsPage() {
     // โหลดรายการครั้งแรกเมื่อเปิดหน้า — setState เกิดหลัง await
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
+    // sync สำเร็จ → ดึงรายการใหม่จาก server (หน้านี้ fetch เอง client-side —
+    // router.refresh() ที่ layout ไม่ครอบ list ของหน้านี้)
+    const onSynced = () => void refresh();
+    window.addEventListener(QUEUE_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(QUEUE_SYNCED_EVENT, onSynced);
   }, [refresh]);
 
   function toFormValues(transaction: TransactionWithCategory): TransactionFormValues {

@@ -42,7 +42,9 @@ function useQuickEntry(onSaved?: () => void) {
     if (savedTimer.current) clearTimeout(savedTimer.current);
     savedTimer.current = setTimeout(() => setSavedAt(0), 1300);
     onSaved?.();
-    router.refresh();
+    // offline ไม่ refresh — RSC fetch พังจะกลายเป็น hard reload ทั้งหน้า
+    // (รายการรอ sync โชว์จาก queue-changed event อยู่แล้ว, จะ refresh อีกทีตอน sync สำเร็จ)
+    if (navigator.onLine) router.refresh();
     // จด offline เมื่อกี้ → ลอง sync ทันที (ออนไลน์อยู่แล้วจะขึ้นเลย, ยัง offline ตัวนี้ตกไปเอง)
     void syncQueue();
   }, [onSaved, router]);
@@ -81,6 +83,7 @@ function useQuickEntry(onSaved?: () => void) {
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
+        setBusy(false);
         return false;
       }
       const label = data.type === "income" ? "รับ" : "จ่าย";
@@ -195,7 +198,8 @@ function QuickEntryFields({ entry, autoFocus, idPrefix }: QuickEntryFieldsProps)
       setFullBusy(false);
       setFullOpen(false);
       setFullValues({ amountBaht: "", note: "", date: "", type: "expense", categoryId: "" });
-      router.refresh();
+      // offline ไม่ refresh — RSC fetch พังจะกลายเป็น hard reload ทั้งหน้า
+      if (navigator.onLine) router.refresh();
       void syncQueue();
       return;
     }

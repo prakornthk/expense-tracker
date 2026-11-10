@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/session";
 import { AppNav } from "@/components/app-nav";
 import { BottomNav } from "@/components/bottom-nav";
 import { QuickEntry } from "@/components/quick-entry";
+import { SyncWatcher } from "@/components/sync-watcher";
 
 // ทุกหน้าใต้ layout นี้ต้องการ session (cookies) — render ตอน request เสมอ
 export const instant = false;
@@ -19,6 +20,8 @@ export default async function AuthenticatedLayout({
       </main>
       {/* เมนูล่าง + FAB จดด่วน (มือถือ) — desktop ใช้เมนูบนเดิม */}
       <BottomNav />
+      {/* ตัวกระตุ้น sync ทุกหน้า + toast/refresh หลัง sync สำเร็จ (จุดเดียว) */}
+      <SyncWatcher />
     </div>
   );
 }

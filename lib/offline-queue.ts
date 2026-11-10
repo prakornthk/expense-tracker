@@ -9,6 +9,8 @@ import type { TransactionType } from "@/lib/types";
 
 const QUEUE_KEY = "offline-entry-queue-v1";
 export const QUEUE_CHANGED_EVENT = "offline-queue-changed";
+/** ยิงครั้งเดียวต่อรอบ sync ที่สำเร็จ > 0 รายการ — toast/refresh ที่ผู้ฟังจุดเดียว ไม่ดังซ้ำ */
+export const QUEUE_SYNCED_EVENT = "offline-queue-synced";
 
 export interface QueuedQuickEntry {
   kind: "quick";
@@ -104,17 +106,22 @@ export function removeFromQueue(
 
 let inFlightSync: Promise<number> | null = null;
 
+/** fetch ที่ค้างไม่ settle ทั้ง resolve/reject (เจอบน SW passthrough) ห้ามกั้นคิวตลอดไป */
+const SYNC_FETCH_TIMEOUT_MS = 10_000;
+
 /**
  * ส่งคิวทั้งหมดขึ้น server ตามลำดับที่จด — ตัวไหน sync สำเร็จถึงค่อยถอดออก
  * เน็ตยังหลุด (fetch throw) → หยุดแล้วรอรอบหน้า, server ปฏิเสธ (4xx) → หยุดเหมือนกัน
  * (คิวค้างให้เจ้าของเห็นสถานะ "รอ sync" และลบเองได้ ไม่เงียบๆ) — เรียกซ้อนใช้ผล run เดียวกัน
+ * ระวัง: รอบที่ไม่มี fetch เลย (คิวว่าง) จะจบ sync ทันที — ต้อง assign ก่อนค่อยเคลียร์
+ * guard ไม่งั้น promise ที่ resolve แล้วจะทับ null และกั้น sync รอบถัดไปตลอดไป
  */
 export function syncQueue(
   fetchImpl: typeof fetch = fetch,
   storage: QueueStorage = defaultStorage()
 ): Promise<number> {
   if (inFlightSync) return inFlightSync;
-  inFlightSync = (async () => {
+  const run = (async () => {
     let synced = 0;
     for (const entry of readQueue(storage)) {
       const body =
@@ -142,6 +149,7 @@ export function syncQueue(
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
+            signal: AbortSignal.timeout(SYNC_FETCH_TIMEOUT_MS),
           }
         );
         if (!response.ok) break;
@@ -151,10 +159,18 @@ export function syncQueue(
         break;
       }
     }
-    inFlightSync = null;
+    if (synced > 0 && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(QUEUE_SYNCED_EVENT, { detail: { synced } }));
+    }
     return synced;
   })();
-  return inFlightSync;
+  inFlightSync = run;
+  void run
+    .catch(() => 0)
+    .then(() => {
+      if (inFlightSync === run) inFlightSync = null;
+    });
+  return run;
 }
 
 /** แสดงผลจดด่วนที่ยังรอ sync ฝั่ง client (parse ด้วย keyword ว่าง — หมวดรอ server ทายตอน sync) */

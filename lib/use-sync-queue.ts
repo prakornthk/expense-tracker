@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import {
   QUEUE_CHANGED_EVENT,
   listQueue,
@@ -11,32 +9,31 @@ import {
 } from "@/lib/offline-queue";
 
 /**
- * สถานะคิวจด offline — sync เองเมื่อ (1) เปิดแอป (2) กลับออนไลน์ (3) กลับมาดูแอป
- * ไม่ต้องกดปุ่ม — sync สำเร็จเมื่อไรรายการหายจากคิวและ refresh ข้อมูล server ให้เอง
+ * สถานะคิวจด offline + ตัวกระตุ้น sync ทุกหน้า (hook นี้ใช้ได้หลายจุด —
+ * POST ถูก dedupe ด้วย in-flight guard ใน syncQueue, toast/refresh ครั้งเดียว
+ * ผ่าน QUEUE_SYNCED_EVENT ที่ SyncWatcher ฟังจุดเดียว)
+ * sync เองเมื่อ (1) เปิดแอป (2) กลับออนไลน์ (3) กลับมาดูแอป — ไม่ต้องกดปุ่ม
  */
 export function useSyncQueue() {
-  const router = useRouter();
   const [pending, setPending] = useState<QueuedEntry[]>([]);
   const [syncing, setSyncing] = useState(false);
 
   const runSync = useCallback(async () => {
     setSyncing(true);
     try {
-      const synced = await syncQueue();
-      if (synced > 0) {
-        toast.success(`sync ขึ้น server แล้ว ${synced} รายการ`);
-        router.refresh();
-      }
+      await syncQueue();
     } finally {
       setPending(listQueue());
       setSyncing(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPending(listQueue());
-    const onOnline = () => void runSync();
+    const onOnline = () => {
+      void runSync();
+    };
     const onVisible = () => {
       if (document.visibilityState === "visible") void runSync();
     };
@@ -46,10 +43,16 @@ export function useSyncQueue() {
     document.addEventListener("visibilitychange", onVisible);
     // เปิดแอปมาทั้งที่คิวค้างจากรอบก่อน → ลอง sync ทันที
     void runSync();
+    // คิวยังค้าง = ยังไม่อัปขึ้น → ลองซ้ำทุก 3 วินาทีจนกว่าจะสำเร็จ
+    // (event online บางครั้งยิงก่อนเน็ตใช้ได้จริง — ครั้งเดียวอาจตก)
+    const retryTimer = setInterval(() => {
+      if (listQueue().length > 0) void runSync();
+    }, 3000);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener(QUEUE_CHANGED_EVENT, onChanged);
       document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(retryTimer);
     };
   }, [runSync]);
 
