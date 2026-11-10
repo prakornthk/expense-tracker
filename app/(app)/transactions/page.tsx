@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownLeft, ArrowUpRight, Loader2, Pencil, ReceiptText, Trash2 } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CloudOff,
+  Loader2,
+  Pencil,
+  ReceiptText,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,8 +23,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TransactionForm, type TransactionFormValues } from "@/components/transaction-form";
+import { displayQueuedQuick, removeFromQueue, QUEUE_SYNCED_EVENT, type QueuedEntry } from "@/lib/offline-queue";
+import { useSyncQueue } from "@/lib/use-sync-queue";
 import { formatThb } from "@/lib/format";
 import type { Category, TransactionWithCategory } from "@/lib/types";
+
+/** แถวในรายการ — pending = จด offline ยังรอ sync (ยังไม่มี id บน server) */
+interface DisplayRow {
+  key: string;
+  tx: TransactionWithCategory;
+  pending: QueuedEntry | null;
+}
 
 /** รายการทั้งหมด — แก้ไข/ลบรายการที่บันทึกแล้ว (ยังไม่มี dashboard ก็ตรวจจาก list นี้ได้) */
 export default function TransactionsPage() {
@@ -25,8 +42,44 @@ export default function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<TransactionWithCategory | null>(null);
   const [editBusy, setEditBusy] = useState(false);
-  const [deleting, setDeleting] = useState<TransactionWithCategory | null>(null);
+  const [deleting, setDeleting] = useState<DisplayRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const { pending, pendingCount, syncing } = useSyncQueue();
+
+  const rows = useMemo<DisplayRow[]>(() => {
+    const pendingRows: DisplayRow[] = pending.map((entry) => {
+      const quick =
+        entry.kind === "quick"
+          ? displayQueuedQuick(entry)
+          : { amount: entry.amount, note: entry.note ?? "" };
+      const categoryName =
+        entry.kind === "transaction" && entry.category_id !== null
+          ? categories.find((c) => c.id === entry.category_id)?.name ?? null
+          : null;
+      return {
+        key: entry.client_id,
+        pending: entry,
+        tx: {
+          id: -1,
+          amount: quick.amount,
+          type: entry.type,
+          category_id: entry.kind === "transaction" ? entry.category_id : null,
+          date: entry.date,
+          note: quick.note || null,
+          client_id: entry.client_id,
+          created_at: entry.created_at,
+          updated_at: entry.created_at,
+          category_name: categoryName,
+        },
+      };
+    });
+    const serverRows: DisplayRow[] = transactions.map((tx) => ({
+      key: `tx-${tx.id}`,
+      tx,
+      pending: null,
+    }));
+    return [...pendingRows, ...serverRows].sort((a, b) => b.tx.date.localeCompare(a.tx.date));
+  }, [pending, transactions, categories]);
 
   const refresh = useCallback(async () => {
     const [txResponse, categoryResponse] = await Promise.all([
@@ -48,6 +101,11 @@ export default function TransactionsPage() {
     // โหลดรายการครั้งแรกเมื่อเปิดหน้า — setState เกิดหลัง await
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
+    // sync สำเร็จ → ดึงรายการใหม่จาก server (หน้านี้ fetch เอง client-side —
+    // router.refresh() ที่ layout ไม่ครอบ list ของหน้านี้)
+    const onSynced = () => void refresh();
+    window.addEventListener(QUEUE_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(QUEUE_SYNCED_EVENT, onSynced);
   }, [refresh]);
 
   function toFormValues(transaction: TransactionWithCategory): TransactionFormValues {
@@ -97,9 +155,16 @@ export default function TransactionsPage() {
 
   async function handleDelete() {
     if (!deleting) return;
+    // ยังรอ sync = ยังไม่มีบน server → ลบออกจากคิว local ได้เลย
+    if (deleting.pending) {
+      removeFromQueue(deleting.pending.client_id);
+      toast.success("ลบรายการที่รอ sync แล้ว");
+      setDeleting(null);
+      return;
+    }
     setDeleteBusy(true);
     try {
-      const response = await fetch(`/api/transactions/${deleting.id}`, {
+      const response = await fetch(`/api/transactions/${deleting.tx.id}`, {
         method: "DELETE",
       });
       const data = await response.json().catch(() => null);
@@ -107,7 +172,7 @@ export default function TransactionsPage() {
         toast.error(data?.error ?? "ลบรายการไม่สำเร็จ");
         return;
       }
-      setTransactions((prev) => prev.filter((t) => t.id !== deleting.id));
+      setTransactions((prev) => prev.filter((t) => t.id !== deleting.tx.id));
       toast.success("ลบรายการแล้ว");
       setDeleting(null);
     } finally {
@@ -124,11 +189,24 @@ export default function TransactionsPage() {
         </p>
       </div>
 
+      {pendingCount > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          {syncing ? (
+            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <CloudOff className="size-4 shrink-0" aria-hidden />
+          )}
+          <span>
+            {syncing
+              ? "กำลัง sync รายการที่จดไว้…"
+              : `${pendingCount} รายการรอ sync — จะอัปโหลดเองเมื่อกลับออนไลน์`}
+          </span>
+        </div>
+      )}
+
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">
-            ทั้งหมด ({transactions.length})
-          </CardTitle>
+          <CardTitle className="text-base">ทั้งหมด ({rows.length})</CardTitle>
           <CardDescription>เรียงจากวันที่ล่าสุดก่อน</CardDescription>
         </CardHeader>
         <CardContent>
@@ -136,7 +214,7 @@ export default function TransactionsPage() {
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" aria-hidden />
             </div>
-          ) : transactions.length === 0 ? (
+          ) : rows.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
               <ReceiptText className="size-8" aria-hidden />
               <p className="text-sm">ยังไม่มีรายการ — จดด่วนจากแถบด้านบนได้เลย</p>
@@ -144,9 +222,9 @@ export default function TransactionsPage() {
           ) : (
             <ul className="divide-y">
               <AnimatePresence initial={false}>
-                {transactions.map((transaction) => (
+                {rows.map((row) => (
                   <motion.li
-                    key={transaction.id}
+                    key={row.key}
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
@@ -154,7 +232,7 @@ export default function TransactionsPage() {
                     className="overflow-hidden"
                   >
                     <div className="flex items-center gap-3 py-3">
-                      {transaction.type === "income" ? (
+                      {row.tx.type === "income" ? (
                         <ArrowDownLeft
                           className="size-5 shrink-0 text-emerald-600"
                           aria-label="รายรับ"
@@ -166,39 +244,46 @@ export default function TransactionsPage() {
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {transaction.note || "(ไม่มีโน้ต)"}
+                        <p className="flex items-center gap-2 truncate text-sm font-medium">
+                          <span className="truncate">{row.tx.note || "(ไม่มีโน้ต)"}</span>
+                          {row.pending && (
+                            <span className="flex shrink-0 items-center gap-0.5 rounded border px-1 py-px text-[11px] font-normal text-muted-foreground">
+                              <CloudOff className="size-3" aria-hidden />
+                              รอ sync
+                            </span>
+                          )}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {transaction.date} •{" "}
-                          {transaction.category_name ?? "ไม่มีหมวด"}
+                          {row.tx.date} •{" "}
+                          {row.tx.category_name ?? "ไม่มีหมวด"}
                         </p>
                       </div>
                       <span
                         className={`shrink-0 text-sm font-semibold tabular-nums ${
-                          transaction.type === "income"
+                          row.tx.type === "income"
                             ? "text-emerald-600"
                             : "text-foreground"
                         }`}
                       >
-                        {transaction.type === "income" ? "+" : "−"}
-                        {formatThb(transaction.amount)}
+                        {row.tx.type === "income" ? "+" : "−"}
+                        {formatThb(row.tx.amount)}
                       </span>
                       <div className="flex shrink-0 gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`แก้ไขรายการ ${transaction.note || transaction.id}`}
-                          onClick={() => setEditing(transaction)}
+                          disabled={row.pending !== null}
+                          aria-label={`แก้ไขรายการ ${row.tx.note || row.tx.id}`}
+                          onClick={() => setEditing(row.tx)}
                         >
                           <Pencil className="size-4" aria-hidden />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`ลบรายการ ${transaction.note || transaction.id}`}
+                          aria-label={`ลบรายการ ${row.tx.note || row.tx.id}`}
                           className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleting(transaction)}
+                          onClick={() => setDeleting(row)}
                         >
                           <Trash2 className="size-4" aria-hidden />
                         </Button>
@@ -249,9 +334,11 @@ export default function TransactionsPage() {
             <DialogTitle>ลบรายการนี้?</DialogTitle>
             <DialogDescription>
               {deleting &&
-                `${deleting.type === "income" ? "รายรับ" : "รายจ่าย"} ${formatThb(
-                  deleting.amount
-                )} • ${deleting.date}${deleting.note ? ` • ${deleting.note}` : ""}`}
+                `${deleting.tx.type === "income" ? "รายรับ" : "รายจ่าย"} ${formatThb(
+                  deleting.tx.amount
+                )} • ${deleting.tx.date}${deleting.tx.note ? ` • ${deleting.tx.note}` : ""}${
+                  deleting.pending ? " (ยังรอ sync อยู่ในเครื่องนี้)" : ""
+                }`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

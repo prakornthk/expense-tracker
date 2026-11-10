@@ -22,9 +22,9 @@ export function AppNav() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+    <header className="safe-t sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-2 px-4">
-        <nav className="flex items-center gap-1" aria-label="เมนูหลัก">
+        <nav className="hidden items-center gap-1 md:flex" aria-label="เมนูหลัก">
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
@@ -43,6 +43,7 @@ export function AppNav() {
             );
           })}
         </nav>
+        <span className="text-sm font-semibold md:hidden">Expense Tracker</span>
         <Button
           variant="ghost"
           size="sm"

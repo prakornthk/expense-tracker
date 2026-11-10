@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { CategoryBarList, TrendChart } from "@/components/charts";
 import { TransactionItem } from "@/components/transaction-item";
+import { CountUp } from "@/components/motion-primitives";
 import {
   currentMonthBangkok,
   getCategoryBreakdown,
@@ -23,7 +24,6 @@ import {
   findDuplicatePairs,
   listUncategorizedTransactions,
 } from "@/lib/audit";
-import { formatThb } from "@/lib/format";
 
 // วันที่และยอดต้องคำนวณตอน request (Asia/Bangkok) — ไม่ prerender
 export const instant = false;
@@ -50,20 +50,20 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-3 gap-2">
         <Card className="py-3">
           <p className="px-3 text-xs text-muted-foreground">ยอดรับ</p>
-          <p className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base">
-            {formatThb(summary.incomeSatang)}
+          <p className="px-3 pt-1 text-sm font-semibold tabular-nums text-income sm:text-base">
+            <CountUp satang={summary.incomeSatang} />
           </p>
         </Card>
         <Card className="py-3">
           <p className="px-3 text-xs text-muted-foreground">ยอดจ่าย</p>
-          <p className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base">
-            {formatThb(summary.expenseSatang)}
+          <p className="px-3 pt-1 text-sm font-semibold tabular-nums text-expense sm:text-base">
+            <CountUp satang={summary.expenseSatang} />
           </p>
         </Card>
-        <Card className="py-3">
+        <Card className="aurora-surface py-3">
           <p className="px-3 text-xs text-muted-foreground">คงเหลือ</p>
           <p className="px-3 pt-1 text-sm font-semibold tabular-nums sm:text-base">
-            {formatThb(summary.balanceSatang)}
+            <CountUp satang={summary.balanceSatang} />
           </p>
         </Card>
       </div>
@@ -107,8 +107,8 @@ export default async function DashboardPage() {
               ยังไม่มีรายการ — เริ่มจดได้จากแถบจดด่วนด้านบน
             </p>
           ) : (
-            recent.map((t) => (
-              <TransactionItem key={t.id} transaction={t} />
+            recent.map((t, i) => (
+              <TransactionItem key={t.id} transaction={t} index={i} />
             ))
           )}
         </CardContent>

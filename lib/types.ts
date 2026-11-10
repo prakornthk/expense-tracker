@@ -25,6 +25,8 @@ export interface Transaction {
   /** YYYY-MM-DD ตามปฏิทิน Asia/Bangkok */
   date: string;
   note: string | null;
+  /** id ฝั่ง client จากการ sync จด offline — null ถ้าจดออนไลน์ปกติ */
+  client_id: string | null;
   created_at: string;
   updated_at: string;
 }
