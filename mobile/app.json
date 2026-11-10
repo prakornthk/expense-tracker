@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.quantumatr.expensetracker"
+      "bundleIdentifier": "com.quantumatr.expensetracker",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.quantumatr.expensetracker"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -33,7 +36,16 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
+        }
+      ],
+      "./plugins/with-widget-extension"
     ],
     "experiments": {
       "typedRoutes": true,

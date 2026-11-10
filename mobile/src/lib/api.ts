@@ -25,6 +25,36 @@ export interface QuickEntryResult {
   note: string | null;
 }
 
+/** ตรง TransactionWithCategory ของเว็บ (lib/types.ts) — GET /api/transactions คืนรูปแบบนี้ */
+export interface TransactionWithCategory {
+  id: number;
+  amount: number;
+  type: TransactionType;
+  category_id: number | null;
+  category_name: string | null;
+  date: string;
+  note: string | null;
+  client_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** ตรง Category ของเว็บ (เฉพาะฟิลด์ที่แอปใช้) */
+export interface Category {
+  id: number;
+  name: string;
+}
+
+/** body ของ PATCH /api/transactions/[id] — ตรง flow แก้รายการของเว็บทุกฟิลด์ */
+export interface TransactionUpdateInput {
+  /** หน่วยสตางค์ */
+  amount: number;
+  type: TransactionType;
+  category_id: number | null;
+  date: string;
+  note: string | null;
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -141,6 +171,51 @@ export async function quickEntry(
     );
   }
   return data as QuickEntryResult;
+}
+
+/** GET /api/transactions — endpoint เดิมของเว็บ */
+export async function listTransactions(): Promise<TransactionWithCategory[]> {
+  const response = await apiFetch("/api/transactions");
+  if (!response.ok) {
+    throw new ApiError(response.status, "ดึงรายการไม่สำเร็จ");
+  }
+  return (await response.json()) as TransactionWithCategory[];
+}
+
+/** PATCH /api/transactions/[id] — payload เต็มตาม flow แก้รายการของเว็บ (server เรียนรู้ keyword ให้เอง) */
+export async function updateTransaction(
+  id: number,
+  input: TransactionUpdateInput
+): Promise<TransactionWithCategory> {
+  const response = await apiFetch(`/api/transactions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      (data as { error?: string } | null)?.error ?? "แก้ไขรายการไม่สำเร็จ"
+    );
+  }
+  return data as TransactionWithCategory;
+}
+
+/** DELETE /api/transactions/[id] */
+export async function deleteTransaction(id: number): Promise<void> {
+  const response = await apiFetch(`/api/transactions/${id}`, { method: "DELETE" });
+  if (!response.ok) {
+    throw new ApiError(response.status, "ลบรายการไม่สำเร็จ");
+  }
+}
+
+/** GET /api/categories */
+export async function listCategories(): Promise<Category[]> {
+  const response = await apiFetch("/api/categories");
+  if (!response.ok) {
+    throw new ApiError(response.status, "ดึงหมวดไม่สำเร็จ");
+  }
+  return (await response.json()) as Category[];
 }
 
 export function formatThb(satang: number): string {
