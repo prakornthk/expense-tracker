@@ -5,7 +5,9 @@ import SwiftUI
  * Widget ยอดวันนี้ — อ่านข้อมูลจาก App Group `__APP_GROUP__`
  * (แอปเขียนให้ทุกครั้งที่จด/sync/แก้-ลบ ผ่าน WidgetData native module แล้วสั่ง reload)
  * กลไก refresh (AC3.3): แอป reload timeline ทุกครั้งที่ข้อมูลเปลี่ยน + widget ต่ออายุ
- * เองที่เที่ยงคืนถัดไป Asia/Bangkok (ยอดเปลี่ยนวันพอดี) — ยอดสดเมื่อเปิดแอป/ได้ network
+ * เองที่เที่ยงคืนถัดไป Asia/Bangkok — ค่าใน App Group อัปเดตเมื่อเปิดแอปเท่านั้น จึงเทียบ
+ * summaryDate กับวันนี้ทุกครั้งที่ render: ยอดวันเก่าไม่โชว์ใต้หัว "ยอดวันนี้"
+ * (ขึ้นหัวเป็นวันที่ของยอดแทน — ทางเดียวที่ค่าจะกลับมาสดคือเปิดแอป)
  * แตะ widget → เปิดแอปที่จอจดด่วน (scheme expensetracker:// — root คือจอจดด่วน)
  */
 
@@ -63,8 +65,28 @@ private func formatThb(_ satang: Int) -> String {
   return formatter.string(from: NSNumber(value: Double(satang) / 100)) ?? String(format: "฿%.2f", Double(satang) / 100)
 }
 
+private func todayBangkokString() -> String {
+  let formatter = DateFormatter()
+  formatter.locale = Locale(identifier: "en_US_POSIX")
+  formatter.dateFormat = "yyyy-MM-dd"
+  formatter.timeZone = TimeZone(identifier: "Asia/Bangkok")
+  return formatter.string(from: Date())
+}
+
+private func bangkokDateLabel(from summaryDate: String) -> String {
+  let parts = summaryDate.split(separator: "-")
+  guard parts.count == 3, let year = Int(parts[0]) else { return "" }
+  return "\(parts[2])/\(parts[1])/\(year + 543)"
+}
+
 struct ExpenseWidgetEntryView: View {
   var entry: TodaySummaryEntry
+
+  // เทียบตอน render (ไม่ใช่ตอนสร้าง entry) — ถ้า WidgetKit reload ช้ากว่าเที่ยงคืน
+  // entry ที่สร้างค้างไว้ก็ยังไม่โชว์ตัวเลขวันเก่าใต้หัว "ยอดวันนี้"
+  private var isSummaryForToday: Bool {
+    entry.summaryDate == todayBangkokString()
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -72,7 +94,7 @@ struct ExpenseWidgetEntryView: View {
         Image(systemName: "wallet.pass")
           .font(.caption)
           .foregroundColor(.secondary)
-        Text("ยอดวันนี้")
+        Text(isSummaryForToday ? "ยอดวันนี้" : "ยอด \(bangkokDateLabel(from: entry.summaryDate))")
           .font(.caption)
           .foregroundColor(.secondary)
         Spacer()
@@ -86,7 +108,7 @@ struct ExpenseWidgetEntryView: View {
           .font(.footnote)
           .foregroundColor(.green)
         Spacer()
-        Text("แตะเพื่อจดด่วน")
+        Text(isSummaryForToday ? "แตะเพื่อจดด่วน" : "เปิดแอปเพื่ออัปเดตยอด")
           .font(.caption2)
           .foregroundColor(.secondary)
       } else {
