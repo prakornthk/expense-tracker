@@ -179,6 +179,8 @@ Script นี้อยู่ใน `mobile/package.json` ของ repo แล�
 
 > **หมายเหตุ:** โฟลเดอร์ `mobile/` มีใน repo แล้ว — รันคำสั่งด้านล่างได้เลย ไม่ต้องสร้างโครงเอง (ครั้งแรก `expo run:ios` จะเรียก `expo prebuild` สร้างโครง iOS รวม widget target ให้เอง แล้วต่อด้วย CocoaPods — ใช้เวลานานกว่าครั้งต่อไป)
 
+> **หมายเหตุ (ATLA-622 Visual polish):** แอปเพิ่ม native module ใหม่ 2 ตัว (`expo-haptics`, `expo-linear-gradient`) — ครั้งแรกหลังอัปเดตนี้ **ต้อง build ใหม่เต็มรอบ** ตามคำสั่งด้านบน (`npm install` แล้ว `npx expo run:ios --device` จะรัน pods ให้เอง) อย่าใช้แอปเก่าในเครื่องแบบ JS reload อย่างเดียว เพราะ module ใหม่จะหายตอนรัน ขั้นตอนอื่นไม่มีอะไรเปลี่ยน
+
 ```bash
 cd <พาธโฟลเดอร์ expense-tracker>/mobile
 npm install
