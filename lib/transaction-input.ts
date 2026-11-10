@@ -8,6 +8,8 @@ export interface ValidatedTransactionInput {
   category_id: number | null;
   date: string;
   note: string | null;
+  client_id: string | null;
+  created_at: string | null;
 }
 
 type ValidationResult =
@@ -27,6 +29,8 @@ export function validateTransactionBody(body: {
   category_id?: unknown;
   date?: unknown;
   note?: unknown;
+  client_id?: unknown;
+  created_at?: unknown;
 }): ValidationResult {
   const amount = body.amount;
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
@@ -80,7 +84,26 @@ export function validateTransactionBody(body: {
     }
     if (!note) note = null;
   }
-  return { ok: true, value: { amount, type, category_id, date, note } };
+  // client_id: จากจด offline — sync ส่งซ้ำเพื่อ idempotency (server เจอ id เดิมคืนแถวเดิม)
+  let client_id: string | null = null;
+  if (body.client_id !== null && body.client_id !== undefined) {
+    if (typeof body.client_id !== "string" || !body.client_id || body.client_id.length > 100) {
+      return { ok: false, error: "client_id ไม่ถูกต้อง", status: 400 };
+    }
+    client_id = body.client_id;
+  }
+  // created_at: เวลาที่จดจริงบนเครื่อง (ISO) — ใช้ตอน sync รายการ offline
+  let created_at: string | null = null;
+  if (body.created_at !== null && body.created_at !== undefined) {
+    if (
+      typeof body.created_at !== "string" ||
+      Number.isNaN(Date.parse(body.created_at))
+    ) {
+      return { ok: false, error: "created_at ไม่ถูกต้อง", status: 400 };
+    }
+    created_at = body.created_at;
+  }
+  return { ok: true, value: { amount, type, category_id, date, note, client_id, created_at } };
 }
 
 /** อ่าน JSON body — คืน null ถ้าพาร์สไม่ได้ */

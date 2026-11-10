@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { TransactionForm, type TransactionFormValues } from "@/components/transaction-form";
 import { todayBangkok } from "@/lib/datetime";
 import { formatThb } from "@/lib/format";
+import { enqueueEntry, newClientId, syncQueue } from "@/lib/offline-queue";
 import { cn } from "@/lib/utils";
 import type { Category, TransactionType } from "@/lib/types";
 
@@ -33,39 +34,62 @@ function useQuickEntry(onSaved?: () => void) {
     };
   }, []);
 
+  const finishSaved = useCallback(() => {
+    setText("");
+    setType("expense");
+    setBusy(false);
+    setSavedAt(Date.now());
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setSavedAt(0), 1300);
+    onSaved?.();
+    router.refresh();
+    // จด offline เมื่อกี้ → ลอง sync ทันที (ออนไลน์อยู่แล้วจะขึ้นเลย, ยัง offline ตัวนี้ตกไปเอง)
+    void syncQueue();
+  }, [onSaved, router]);
+
   const submit = useCallback(
     async (event?: FormEvent) => {
       event?.preventDefault();
       const value = text.trim();
       if (!value || busy) return false;
       setBusy(true);
+      // client_id ทุกครั้ง — จด offline แล้ว sync ส่งซ้ำได้โดยไม่เกิดรายการซ้ำ
+      const clientId = newClientId();
+      const date = todayBangkok();
+      const createdAt = new Date().toISOString();
+      let response: Response;
       try {
-        const response = await fetch("/api/quick-entry", {
+        response = await fetch("/api/quick-entry", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: value, type }),
+          body: JSON.stringify({ text: value, type, client_id: clientId }),
         });
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-          toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
-          return false;
-        }
-        const label = data.type === "income" ? "รับ" : "จ่าย";
-        const category = data.category_name ? ` • ${data.category_name}` : " • ไม่มีหมวด";
-        toast.success(`บันทึกแล้ว: ${label} ${formatThb(data.amount)}${category}`);
-        setText("");
-        setType("expense");
-        setSavedAt(Date.now());
-        if (savedTimer.current) clearTimeout(savedTimer.current);
-        savedTimer.current = setTimeout(() => setSavedAt(0), 1300);
-        onSaved?.();
-        router.refresh();
+      } catch {
+        // เน็ตหลุด → เก็บในคิว local แล้ว sync เองเมื่อออนไลน์ (flow เดิมไม่ต้องกดซ้ำ)
+        enqueueEntry({
+          kind: "quick",
+          client_id: clientId,
+          text: value,
+          type,
+          date,
+          created_at: createdAt,
+        });
+        toast.success("บันทึกไว้ในเครื่องแล้ว — จะ sync ขึ้นเองเมื่อกลับออนไลน์");
+        finishSaved();
         return true;
-      } finally {
-        setBusy(false);
       }
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
+        return false;
+      }
+      const label = data.type === "income" ? "รับ" : "จ่าย";
+      const category = data.category_name ? ` • ${data.category_name}` : " • ไม่มีหมวด";
+      toast.success(`บันทึกแล้ว: ${label} ${formatThb(data.amount)}${category}`);
+      finishSaved();
+      return true;
     },
-    [text, busy, type, router, onSaved]
+    [text, busy, type, finishSaved]
   );
 
   return { text, setText, type, setType, busy, savedAt, submit };
@@ -144,31 +168,49 @@ function QuickEntryFields({ entry, autoFocus, idPrefix }: QuickEntryFieldsProps)
       toast.error("กรุณาระบุจำนวนเงินเป็นจำนวนบวก");
       return;
     }
+    const payload = {
+      amount,
+      type: values.type,
+      category_id: values.categoryId ? Number(values.categoryId) : null,
+      date: values.date,
+      note: values.note.trim() || null,
+    };
+    const clientId = newClientId();
     setFullBusy(true);
+    let response: Response;
     try {
-      const response = await fetch("/api/transactions", {
+      response = await fetch("/api/transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount,
-          type: values.type,
-          category_id: values.categoryId ? Number(values.categoryId) : null,
-          date: values.date,
-          note: values.note.trim() || null,
-        }),
+        body: JSON.stringify({ ...payload, client_id: clientId }),
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
-        return;
-      }
-      toast.success("บันทึกรายการแล้ว");
+    } catch {
+      enqueueEntry({
+        kind: "transaction",
+        client_id: clientId,
+        ...payload,
+        created_at: new Date().toISOString(),
+      });
+      toast.success("บันทึกไว้ในเครื่องแล้ว — จะ sync ขึ้นเองเมื่อกลับออนไลน์");
+      setFullBusy(false);
       setFullOpen(false);
       setFullValues({ amountBaht: "", note: "", date: "", type: "expense", categoryId: "" });
       router.refresh();
-    } finally {
-      setFullBusy(false);
+      void syncQueue();
+      return;
     }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      toast.error(data?.error ?? "บันทึกไม่สำเร็จ");
+      setFullBusy(false);
+      return;
+    }
+    setFullBusy(false);
+    toast.success("บันทึกรายการแล้ว");
+    setFullOpen(false);
+    setFullValues({ amountBaht: "", note: "", date: "", type: "expense", categoryId: "" });
+    router.refresh();
+    void syncQueue();
   }
 
   return (
