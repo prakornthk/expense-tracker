@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { formatThb, isLoggedIn, logout, quickEntry, type QuickEntryResult, type TransactionType } from "@/lib/api";
+import { ApiError, formatThb, isLoggedIn, logout, quickEntry, type QuickEntryResult, type TransactionType } from "@/lib/api";
 import { parseQuickEntry } from "@/lib/parser";
 
 /**
@@ -60,6 +60,11 @@ export default function QuickEntryScreen() {
       setSaved(result);
       setText("");
     } catch (err) {
+      // session หมดอายุ/ไม่ถูกต้อง → กลับจอ login (AC5.2: 401/403 ทุกกรณี)
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        router.replace("/login");
+        return;
+      }
       setError(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
     } finally {
       setBusy(false);

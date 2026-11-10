@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
+import { router } from "expo-router";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -16,20 +16,19 @@ import { login } from "@/lib/api";
 /**
  * จอล็อกอิน — ใช้รหัสเดิมผ่าน POST /api/auth/login (backend เดิม ไม่แก้)
  */
-export default function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
+export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async (event?: FormEvent) => {
-    event?.preventDefault();
+  const submit = async () => {
     const value = password.trim();
     if (!value || busy) return;
     setBusy(true);
     setError(null);
     try {
       await login(value);
-      onLoggedIn();
+      router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "ล็อกอินไม่สำเร็จ");
       setBusy(false);
