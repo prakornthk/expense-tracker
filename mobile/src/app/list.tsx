@@ -33,15 +33,25 @@ import { todayBangkok } from "@/lib/datetime";
 import { selectRecentTransactions } from "@/lib/recent";
 import { parseAmountBahtToSatang } from "@/lib/today-summary";
 import { refreshWidgetData } from "@/lib/widget-data";
+import { deleteItemHaptic, saveSuccessHaptic } from "@/lib/haptics";
+import { ErrorCard } from "@/components/ui/ErrorCard";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { AuroraSurface } from "@/components/ui/AuroraSurface";
+import { auroraSurfaceText } from "@/theme/palette";
+import { useAuroraTheme } from "@/theme/ThemeProvider";
 
 /**
  * รายการด่วน (AC4.1/AC4.2) — ดูรายการล่าสุด (ค่าเริ่ม: รายการวันนี้ + ย้อนหลัง N รายการ)
  * แก้ (จำนวน/หมวด/โน้ต) และลบผ่าน API เดิม — ผลสะท้อนบนเว็บทันที (ข้อมูลชุดเดียวกัน)
  * keyword learning เกิดฝั่ง server ตาม flow เดิม (PATCH /api/transactions/[id])
+ * Visual polish (ATLA-622): token Aurora, skeleton, EmptyState, ErrorCard, haptic (AC4.1)
  */
 const INITIAL_VISIBLE_LIMIT = 20;
 
 export default function TransactionListScreen() {
+  const { palette } = useAuroraTheme();
+  const styles = makeStyles(palette);
   const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState<TransactionWithCategory[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -89,10 +99,24 @@ export default function TransactionListScreen() {
   }, []);
 
   if (loading) {
+    // โหลดครั้งแรก → skeleton รูปร่างจอรายการ (AC3.3) แทน ActivityIndicator เต็มจอ
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.center}>
-          <ActivityIndicator />
+      <SafeAreaView style={[styles.safeArea]}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Skeleton width={70} height={16} radius={8} />
+            <Skeleton width={110} height={20} radius={8} />
+            <Skeleton width={90} height={16} radius={8} />
+          </View>
+          {Array.from({ length: 8 }, (_, i) => (
+            <View key={i} style={styles.skeletonRow}>
+              <View style={styles.skeletonRowMain}>
+                <Skeleton width="60%" height={16} radius={8} />
+                <Skeleton width="40%" height={12} radius={6} />
+              </View>
+              <Skeleton width={80} height={16} radius={8} />
+            </View>
+          ))}
         </View>
       </SafeAreaView>
     );
@@ -105,34 +129,48 @@ export default function TransactionListScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.back}>ย้อนกลับ</Text>
+          <Text style={[styles.link, { color: palette.primary }]}>ย้อนกลับ</Text>
         </Pressable>
-        <Text style={styles.title}>รายการด่วน</Text>
+        <Text style={[styles.title, { color: palette.foreground }]}>รายการด่วน</Text>
         <Pressable onPress={() => void doLogout()} hitSlop={8}>
-          <Text style={styles.logout}>ออกจากระบบ</Text>
+          <Text style={[styles.link, { color: palette.primary }]}>ออกจากระบบ</Text>
         </Pressable>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorCard message={error} onRetry={() => void reload()} style={styles.errorCard} /> : null}
       {visible.length === 0 && !error ? (
-        <Text style={styles.empty}>ยังไม่มีรายการ — กลับไปจดด่วนได้เลย</Text>
+        <EmptyState
+          emoji="🧾"
+          title="ยังไม่มีรายการ"
+          description="เริ่มจดรายรับ-รายจ่ายรายการแรกได้เลย"
+          ctaLabel="ไปจดด่วน"
+          onCta={() => router.back()}
+        />
       ) : null}
 
       <FlatList
         data={visible}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <Pressable style={styles.row} onPress={() => setEditing(item)}>
+          <Pressable
+            style={[styles.row, { backgroundColor: palette.card, borderBottomColor: palette.border }]}
+            onPress={() => setEditing(item)}
+          >
             <View style={styles.rowMain}>
-              <Text style={styles.rowTitle}>
+              <Text style={[styles.rowTitle, { color: palette.foreground }]}>
                 {item.note ?? item.category_name ?? (item.type === "income" ? "รายรับ" : "รายจ่าย")}
               </Text>
-              <Text style={styles.rowSub}>
+              <Text style={[styles.rowSub, { color: palette.mutedForeground }]}>
                 {item.category_name ?? "ไม่มีหมวด"} • {formatDateLabel(item.date, today)}
               </Text>
             </View>
             <Text
-              style={[styles.rowAmount, item.type === "income" ? styles.amountIncome : styles.amountExpense]}
+              style={[
+                styles.rowAmount,
+                item.type === "income"
+                  ? { color: palette.income }
+                  : { color: palette.expense },
+              ]}
             >
               {item.type === "income" ? "+" : "−"} {formatThb(item.amount)}
             </Text>
@@ -170,6 +208,8 @@ interface EditModalProps {
 }
 
 function EditTransactionModal({ transaction, categories, onClose, onSaved, onAuthError }: EditModalProps) {
+  const { palette } = useAuroraTheme();
+  const styles = makeStyles(palette);
   const [amountBaht, setAmountBaht] = useState("");
   const [note, setNote] = useState("");
   const [type, setType] = useState<TransactionType>("expense");
@@ -207,6 +247,7 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
         note: note.trim() || null,
       };
       await updateTransaction(transaction.id, input);
+      saveSuccessHaptic();
       await onSaved();
     } catch (err) {
       if (!onAuthError(err)) {
@@ -229,6 +270,7 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
             setBusy(true);
             try {
               await deleteTransaction(transaction.id);
+              deleteItemHaptic();
               await onSaved();
             } catch (err) {
               if (!onAuthError(err)) {
@@ -249,145 +291,181 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.container}>
           <View style={styles.header}>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Text style={styles.back}>ปิด</Text>
+              <Text style={[styles.link, { color: palette.primary }]}>ปิด</Text>
             </Pressable>
-            <Text style={styles.title}>แก้ไขรายการ</Text>
+            <Text style={[styles.title, { color: palette.foreground }]}>แก้ไขรายการ</Text>
             <Pressable onPress={confirmDelete} hitSlop={8}>
-              <Text style={styles.delete}>ลบ</Text>
+              <Text style={[styles.link, { color: palette.destructive, fontWeight: "600" }]}>ลบ</Text>
             </Pressable>
           </View>
 
           <View style={styles.typeRow}>
-            {(["expense", "income"] as const).map((value) => (
-              <Pressable
-                key={value}
-                style={[styles.typeButton, type === value && styles.typeButtonActive]}
-                onPress={() => setType(value)}
-              >
-                <Text style={[styles.typeText, type === value && styles.typeTextActive]}>
-                  {value === "expense" ? "รายจ่าย" : "รายรับ"}
-                </Text>
-              </Pressable>
-            ))}
+            {(["expense", "income"] as const).map((value) => {
+              const active = type === value;
+              return active ? (
+                <AuroraSurface key={value} style={styles.typeButtonActive}>
+                  <Text style={[styles.typeTextActive, { color: auroraSurfaceText.text }]}>
+                    {value === "expense" ? "รายจ่าย" : "รายรับ"}
+                  </Text>
+                </AuroraSurface>
+              ) : (
+                <Pressable
+                  key={value}
+                  style={[styles.typeButton, { backgroundColor: palette.secondary }]}
+                  onPress={() => setType(value)}
+                >
+                  <Text style={[styles.typeText, { color: palette.secondaryForeground }]}>
+                    {value === "expense" ? "รายจ่าย" : "รายรับ"}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <TextInput
-            style={styles.input}
+            style={[styles.input, { borderColor: palette.input, backgroundColor: palette.card, color: palette.foreground }]}
             placeholder="จำนวนเงิน (บาท) เช่น 45.50"
-            placeholderTextColor="#8a8a8e"
+            placeholderTextColor={palette.mutedForeground}
             keyboardType="decimal-pad"
             value={amountBaht}
             onChangeText={setAmountBaht}
           />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { borderColor: palette.input, backgroundColor: palette.card, color: palette.foreground }]}
             placeholder="โน้ต"
-            placeholderTextColor="#8a8a8e"
+            placeholderTextColor={palette.mutedForeground}
             value={note}
             onChangeText={setNote}
             multiline
           />
 
-          <Text style={styles.label}>หมวด</Text>
+          <Text style={[styles.label, { color: palette.foreground }]}>หมวด</Text>
           <View style={styles.categoryWrap}>
             <Pressable
-              style={[styles.categoryChip, categoryId === null && styles.categoryChipActive]}
+              style={[
+                styles.categoryChip,
+                categoryId === null
+                  ? { backgroundColor: palette.primary }
+                  : { backgroundColor: palette.secondary },
+              ]}
               onPress={() => setCategoryId(null)}
             >
-              <Text style={[styles.categoryText, categoryId === null && styles.categoryTextActive]}>
+              <Text
+                style={[
+                  styles.categoryText,
+                  categoryId === null
+                    ? { color: palette.primaryForeground, fontWeight: "600" }
+                    : { color: palette.secondaryForeground },
+                ]}
+              >
                 ไม่มีหมวด
               </Text>
             </Pressable>
-            {categories.map((category) => (
-              <Pressable
-                key={category.id}
-                style={[styles.categoryChip, categoryId === category.id && styles.categoryChipActive]}
-                onPress={() => setCategoryId(category.id)}
-              >
-                <Text style={[styles.categoryText, categoryId === category.id && styles.categoryTextActive]}>
-                  {category.name}
-                </Text>
-              </Pressable>
-            ))}
+            {categories.map((category) => {
+              const active = categoryId === category.id;
+              return (
+                <Pressable
+                  key={category.id}
+                  style={[
+                    styles.categoryChip,
+                    active
+                      ? { backgroundColor: palette.primary }
+                      : { backgroundColor: palette.secondary },
+                  ]}
+                  onPress={() => setCategoryId(category.id)}
+                >
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      active
+                        ? { color: palette.primaryForeground, fontWeight: "600" }
+                        : { color: palette.secondaryForeground },
+                    ]}
+                  >
+                    {category.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable
-            style={({ pressed }) => [styles.button, (pressed || busy) && styles.buttonDisabled]}
+          {error ? <ErrorCard message={error} /> : null}
+          <AuroraSurface
+            style={[styles.button, busy && styles.buttonDisabled]}
+            onPress={busy ? undefined : () => void save()}
             disabled={busy}
-            onPress={() => void save()}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>บันทึก</Text>}
-          </Pressable>
+            {busy ? (
+              <ActivityIndicator color={auroraSurfaceText.text} />
+            ) : (
+              <Text style={[styles.buttonText, { color: auroraSurfaceText.text }]}>บันทึก</Text>
+            )}
+          </AuroraSurface>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f5f5f7" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  container: { flex: 1, padding: 24, gap: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontSize: 20, fontWeight: "700", color: "#111" },
-  back: { fontSize: 14, color: "#208AEF" },
-  logout: { fontSize: 14, color: "#208AEF" },
-  delete: { fontSize: 14, color: "#c53030", fontWeight: "600" },
-  error: { color: "#c53030", fontSize: 14 },
-  empty: { fontSize: 14, color: "#8a8a8e", textAlign: "center", marginTop: 32 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e5e5ea",
-  },
-  rowMain: { flex: 1, marginRight: 12 },
-  rowTitle: { fontSize: 16, color: "#111" },
-  rowSub: { fontSize: 12, color: "#8a8a8e", marginTop: 2 },
-  rowAmount: { fontSize: 16, fontWeight: "600" },
-  amountExpense: { color: "#c05621" },
-  amountIncome: { color: "#276749" },
-  typeRow: { flexDirection: "row", gap: 8 },
-  typeButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: "#e5e5ea",
-  },
-  typeButtonActive: { backgroundColor: "#208AEF" },
-  typeText: { fontSize: 14, color: "#3a3a3c", fontWeight: "600" },
-  typeTextActive: { color: "#fff" },
-  input: {
-    borderWidth: 1,
-    borderColor: "#d2d2d7",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    backgroundColor: "#fff",
-    color: "#111",
-  },
-  label: { fontSize: 14, fontWeight: "600", color: "#3a3a3c" },
-  categoryWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  categoryChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: "#e5e5ea",
-  },
-  categoryChipActive: { backgroundColor: "#208AEF" },
-  categoryText: { fontSize: 14, color: "#3a3a3c" },
-  categoryTextActive: { color: "#fff", fontWeight: "600" },
-  button: {
-    backgroundColor: "#208AEF",
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-});
+const makeStyles = (palette: ReturnType<typeof useAuroraTheme>["palette"]) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: palette.background },
+    container: { flex: 1, padding: 24, gap: 16 },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    title: { fontSize: 20, fontWeight: "700" },
+    link: { fontSize: 14 },
+    errorCard: { marginBottom: 4 },
+    skeletonRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 10,
+    },
+    skeletonRowMain: { flex: 1, gap: 6 },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+    },
+    rowMain: { flex: 1, marginRight: 12 },
+    rowTitle: { fontSize: 16 },
+    rowSub: { fontSize: 12, marginTop: 2 },
+    rowAmount: { fontSize: 16, fontWeight: "600" },
+    typeRow: { flexDirection: "row", gap: 8 },
+    typeButton: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
+    typeButtonActive: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
+    typeText: { fontSize: 14, fontWeight: "600" },
+    typeTextActive: { fontSize: 14, fontWeight: "600" },
+    input: {
+      borderWidth: 1,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      fontSize: 16,
+    },
+    label: { fontSize: 14, fontWeight: "600" },
+    categoryWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    categoryChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 16,
+    },
+    categoryText: { fontSize: 14 },
+    button: {
+      borderRadius: 12,
+      paddingVertical: 14,
+      alignItems: "center",
+    },
+    buttonDisabled: { opacity: 0.5 },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+  });
