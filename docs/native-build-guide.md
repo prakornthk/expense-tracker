@@ -116,11 +116,13 @@ node --version
       }
     },
     "plugins": [
-      // widget plugin ของ expo (เช่น target สำหรับ WidgetKit extension)
+      // widget extension (Swift/WidgetKit) — plugin ใน repo: mobile/plugins/with-widget-extension
+      // สร้าง target "ExpenseTrackerWidget" (bundle id <bundleIdentifier>.widget) อัตโนมัติตอน prebuild
       [
         "expo-build-properties",
         { "ios": { "deploymentTarget": "17.0" } }
-      ]
+      ],
+      "./plugins/with-widget-extension"
     ]
   }
 }
@@ -145,9 +147,9 @@ node --version
 - ไม่ฝัง provisioning profile ไฟล์ .mobileprovision ลง repo — ให้ Xcode จัดการเองตอนเจ้าของ build
 - ผลลัพธ์ที่รับประกัน: เจ้าของรัน `npx expo run:ios --device` (หัวข้อ 4) แล้ว Xcode ขอสิทธิ์ signing เองหมด — เจ้าของแค่เลือกทีม "Personal Team" ถ้ามันถามครั้งแรกครั้งเดียว
 
-### 3.4 สคริปต์ช่วยเจ้าของ (แนะนำให้ทีมเพิ่ม)
+### 3.4 สคริปต์ช่วยเจ้าของ (ใส่ใน repo แล้ว)
 
-ใส่ script ไว้ใน `mobile/package.json` เพื่อให้คำสั่งของเจ้าของสั้นที่สุด:
+Script นี้อยู่ใน `mobile/package.json` ของ repo แล้ว — คำสั่งของเจ้าของสั้นที่สุด:
 
 ```jsonc
 {
@@ -175,7 +177,7 @@ node --version
 
 เปิด **Terminal** บน Mac แล้ววางทีละบรรทัด (ครั้งแรกใช้เวลานาน 10–20 นาที เพราะดาวน์โหลด dependencies — ครั้งต่อไปเร็วมาก):
 
-> **หมายเหตุ:** โฟลเดอร์ `mobile/` ยังไม่มีใน repo ณ วันนี้ — จะเกิดขึ้นเมื่อทีม implement ผลัก scaffold (ATLA-617) ลง repo แล้ว คู่มือส่วนนี้จึงใช้ได้เมื่อ scaffold ลง repo แล้วเท่านั้น (เตรียมขั้น §2 ล่วงหน้าได้ทันที)
+> **หมายเหตุ:** โฟลเดอร์ `mobile/` มีใน repo แล้ว — รันคำสั่งด้านล่างได้เลย ไม่ต้องสร้างโครงเอง (ครั้งแรก `expo run:ios` จะเรียก `expo prebuild` สร้างโครง iOS รวม widget target ให้เอง แล้วต่อด้วย CocoaPods — ใช้เวลานานกว่าครั้งต่อไป)
 
 ```bash
 cd <พาธโฟลเดอร์ expense-tracker>/mobile
