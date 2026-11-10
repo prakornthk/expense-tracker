@@ -177,6 +177,8 @@ node --version
 
 > **หมายเหตุ:** โฟลเดอร์ `mobile/` ยังไม่มีใน repo ณ วันนี้ — จะเกิดขึ้นเมื่อทีม implement ผลัก scaffold (ATLA-617) ลง repo แล้ว คู่มือส่วนนี้จึงใช้ได้เมื่อ scaffold ลง repo แล้วเท่านั้น (เตรียมขั้น §2 ล่วงหน้าได้ทันที)
 
+> **หมายเหตุ (ATLA-622 Visual polish):** แอปเพิ่ม native module ใหม่ 2 ตัว (`expo-haptics`, `expo-linear-gradient`) — ครั้งแรกหลังอัปเดตนี้ **ต้อง build ใหม่เต็มรอบ** ตามคำสั่งด้านบน (`npm install` แล้ว `npx expo run:ios --device` จะรัน pods ให้เอง) อย่าใช้แอปเก่าในเครื่องแบบ JS reload อย่างเดียว เพราะ module ใหม่จะหายตอนรัน ขั้นตอนอื่นไม่มีอะไรเปลี่ยน
+
 ```bash
 cd <พาธโฟลเดอร์ expense-tracker>/mobile
 npm install
