@@ -10,6 +10,7 @@ import { TransactionForm, type TransactionFormValues } from "@/components/transa
 import { todayBangkok } from "@/lib/datetime";
 import { formatThb } from "@/lib/format";
 import { enqueueEntry, newClientId, syncQueue } from "@/lib/offline-queue";
+import { readQuickPrefill } from "@/lib/quick-prefill";
 import { cn } from "@/lib/utils";
 import type { Category, TransactionType } from "@/lib/types";
 
@@ -32,6 +33,19 @@ function useQuickEntry(onSaved?: () => void) {
     return () => {
       if (savedTimer.current) clearTimeout(savedTimer.current);
     };
+  }, []);
+
+  // deep-link จาก iOS Shortcut: /quick?text=60%20กาแฟ — pre-fill ครั้งเดียวตอนเปิด
+  // ไม่มี auto-submit: ผู้ใช้ยังกดบันทึกเอง และ parse/keyword learning เกิดตอนบันทึกเหมือนพิมพ์เอง
+  useEffect(() => {
+    const prefill = readQuickPrefill(window.location.pathname, window.location.search);
+    if (!prefill.text && !prefill.type) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (prefill.text) setText(prefill.text);
+    if (prefill.type) setType(prefill.type);
+    // ใช้ครั้งเดียว — เคลียร์ param ออกจาก URL (replaceState ไม่ trigger navigation)
+    // กัน pre-fill ตัวเดิมกลับมาเมื่อ reload หลังบันทึกแล้ว
+    window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   const finishSaved = useCallback(() => {
