@@ -17,7 +17,7 @@
 
 **เส้นทางทั้งหมด (ทำตามลำดับ):**
 
-1. เตรียม Mac — ติดตั้ง Xcode + Node.js (ทำครั้งเดียว, ~1 ชม. ส่วนใหญ่คือรอดาวน์โหลด)
+1. เตรียม Mac — ติดตั้ง Xcode + CocoaPods + Node.js (ทำครั้งเดียว, ~1 ชม. ส่วนใหญ่คือรอดาวน์โหลด)
 2. ล็อกอิน Apple ID ใน Xcode (ทำครั้งเดียว)
 3. เปิด Developer Mode บน iPhone (ทำครั้งเดียว)
 4. Build และติดตั้งแอปลง iPhone (ทำทุกครั้งที่มีเวอร์ชันใหม่)
@@ -30,8 +30,8 @@
 การลงชื่อด้วย Apple ID ฟรี ("free provisioning") มีกติกาที่ Apple กำหนด ไม่เกี่ยวกับแอปหรือ repo:
 
 - **แอปหมดอายุทุก 7 วัน** — หมดอายุแล้วไอคอนจะเทา กดเปิดไม่ได้ ต้อง **refresh** (หัวข้อ 6) หรือ build ใหม่
-- **จำกัด 10 App ID ต่อ 7 วัน** — AltStore + แอป Expense Tracker ใช้แค่ 2 ช่อง ปกติไม่มีปัญหา แต่ถ้า build ล้มเหลวพร้อมข้อความเกี่ยวกับ "App ID limit" คือโดนเพดานนี้ (รอให้ครบ 7 วันนับจากครั้งล่าสุด หรือลบ App ID เก่าในหน้า developer.apple.com)
-- **ติดตั้งได้สูงสุด 3 เครื่อง iOS ต่อ Apple ID ฟรี**
+- **จำกัด 10 App ID ต่อ 7 วัน** — โปรเจกต์นี้ใช้ 3 ช่อง: AltStore (1) + แอปหลัก (1) + widget extension (1 — ต่ออายุ App ID ของตัวเอง ไม่แชร์ช่องกับแอปหลัก ดู §3.1) รวมยังอยู่ในเพดาน 10 สบายๆ แต่ถ้า build ล้มเหลวพร้อมข้อความเกี่ยวกับ "App ID limit" คือโดนเพดานนี้ — ทางแก้คือ **รอให้ครบ 7 วัน** นับจากวันที่สร้าง App ID เก่า เพื่อให้ App ID เก่าหมดอายุและถูกปล่อยคิวเอง (บัญชีฟรีไม่มีหน้าจัดการ Identifiers บน developer.apple.com ให้ลบมือ)
+- **ติดตั้งได้สูงสุด 3 เครื่อง iOS ต่อ Apple ID ฟรี** และ **ไม่เกิน 3 แอป active ต่อเครื่อง iPhone หนึ่งเครื่อง** — AltStore + แอป Expense Tracker = 2 ช่อง พอดีขอบ ถ้าเพิ่ม SideStore จะครบ 3 พอดี — จะติดตั้งแอปฟรีอื่นเพิ่มจาก 3 นี้ไม่ได้จนกว่าจะลบแอปตัวใดตัวหนึ่งออกจากเครื่อง
 - **ไม่มี Push Notification / iCloud** — แอปนี้ไม่ใช้ของพวกนี้อยู่แล้ว ไม่มีผล
 - ถ้าวันหน้าเริ่มใช้งานจริงจัง อัปเกรดเป็น Apple Developer ($99/ปี) แล้วแจกผ่าน TestFlight ได้ — app ไม่หมดอายุ 7 วันอีกต่อไป (แยกตัดสินใจภายหลัง)
 
@@ -47,13 +47,32 @@
 3. รับข้อตกลง license ด้วยคำสั่ง (เปิด **Terminal** แล้ววาง):
 
 ```bash
-sudo xcodebuild -license accept
 sudo xcode-select --switch /Applications/Xcode.app
+sudo xcodebuild -license accept
 ```
 
 (จะถามรหัสเครื่อง Mac — พิมพ์แล้วกด Enter, ตอนพิมพ์รหัสจะไม่ขึ้นจอ ถือว่าปกติ)
 
-### 2.2 ติดตั้ง Node.js (ตัวรันโปรเจกต์ Expo)
+### 2.2 ติดตั้ง CocoaPods (dependency ของ build iOS — Mac เปล่าไม่มี)
+
+`npx expo run:ios` ต้องเรียกใช้ CocoaPods ตอนเตรียมโครง iOS — Mac ที่เพิ่งซื้อมาใหม่จะยังไม่มี ต้องติดตั้งก่อน (ผ่าน Homebrew):
+
+1. ติดตั้ง **Homebrew** ก่อนถ้ายังไม่มี — เปิด https://brew.sh คัดลอกคำสั่งติดตั้งบนหน้าเว็บมาวางใน Terminal (ปกติเป็นบรรทัดเดียวขึ้นต้นด้วย `/bin/bash -c`)
+2. ติดตั้ง CocoaPods:
+
+```bash
+brew install cocoapods
+```
+
+3. ตรวจว่าติดตั้งสำเร็จ:
+
+```bash
+pod --version
+```
+
+(ต้องขึ้นเลขเวอร์ชัน เช่น `1.15.x`)
+
+### 2.3 ติดตั้ง Node.js (ตัวรันโปรเจกต์ Expo)
 
 1. เปิด https://nodejs.org เลือกดาวน์โหลด **LTS** สำหรับ macOS (Apple Silicon)
 2. เปิดไฟล์ .pkg ที่ดาวน์โหลดมา กด Continue → Install ตามปกติ
@@ -65,7 +84,7 @@ node --version
 
 (ต้องขึ้นเลขเวอร์ชัน เช่น `v22.x.x`)
 
-### 2.3 ล็อกอิน Apple ID ฟรีใน Xcode
+### 2.4 ล็อกอิน Apple ID ฟรีใน Xcode
 
 1. เปิด **Xcode** → เมนู **Xcode → Settings…** (แท็บ Accounts)
 2. กดปุ่ม **+** มุมล่างซ้าย → **Apple ID…** → ล็อกอินด้วย Apple ID ฟรีของเจ้าของ
@@ -73,7 +92,7 @@ node --version
 
 > **หมายเหตุสำหรับทีม implement:** ค่าที่ต้องฝังในโปรเจกต์ Expo ระบุไว้ในหัวข้อ 3 — เจ้าของไม่ต้องแก้ไฟล์เอง
 
-### 2.4 เช็คสิทธิ์ Terminal (ครั้งเดียว)
+### 2.5 เช็คสิทธิ์ Terminal (ครั้งเดียว)
 
 ครั้งแรกที่รันคำสั่ง build Terminal อาจขอสิทธิ์เข้าถึงโฟลเดอร์ต่างๆ — กด **OK / Allow** ทุกครั้ง และถ้า macOS ขึ้นว่า "Terminal ต้องการควบคุม Xcode" ให้ยอมรับใน System Settings → Privacy & Security
 
@@ -108,7 +127,7 @@ node --version
 ```
 
 - **bundleIdentifier:** ใช้ `com.quantumatr.expensetracker` ตามตัวอย่าง หรือเปลี่ยนได้ แต่ห้ามใช้ชื่อที่ Apple จองไว้ (ขึ้นต้น `com.apple.` ฯลฯ) — เจ้าของไม่ต้องแก้
-- **widget extension:** bundle id ต้องเป็น `com.quantumatr.expensetracker.widget` (ต่อท้ายด้วย `.widget` เสมอ) — อยู่ใน App ID เดียวกับแอปหลัก ใช้โควตา App ID เพียง 1 ช่อง
+- **widget extension:** bundle id ต้องเป็น `com.quantumatr.expensetracker.widget` (ต่อท้ายด้วย `.widget` เสมอ) — หมายเหตุโควตา: widget extension ได้ **App ID ของตัวเองแยกจากแอปหลัก** (bundle id ต่างกัน = App ID คนละช่อง) — โปรเจกต์นี้รวมใช้ 2 ช่อง (แอปหลัก + widget) ยังสบายในเพดาน 10 App ID/7 วันของบัญชีฟรี (ดู §1)
 - **appleTeamId:** รับค่าจริงมาจากเจ้าของหลังเจ้าของล็อกอิน Apple ID ใน Xcode แล้ว (วิธีดู: Xcode → Settings → Accounts → กดทีม Personal Team → ดู Team ID) — หรือปล่อยให้ automatic signing หาเองโดยไม่ใส่ค่านี้ก็ได้ ถ้าเครื่องเจ้าของมีทีมเดียว
 
 ### 3.2 Entitlements ที่ต้องมี (และห้ามมี)
@@ -156,6 +175,8 @@ node --version
 
 เปิด **Terminal** บน Mac แล้ววางทีละบรรทัด (ครั้งแรกใช้เวลานาน 10–20 นาที เพราะดาวน์โหลด dependencies — ครั้งต่อไปเร็วมาก):
 
+> **หมายเหตุ:** โฟลเดอร์ `mobile/` ยังไม่มีใน repo ณ วันนี้ — จะเกิดขึ้นเมื่อทีม implement ผลัก scaffold (ATLA-617) ลง repo แล้ว คู่มือส่วนนี้จึงใช้ได้เมื่อ scaffold ลง repo แล้วเท่านั้น (เตรียมขั้น §2 ล่วงหน้าได้ทันที)
+
 ```bash
 cd <พาธโฟลเดอร์ expense-tracker>/mobile
 npm install
@@ -193,6 +214,7 @@ iPhone อาจขึ้นว่า "Untrusted Developer" — ปลดล็�
 **บน Mac:**
 - [ ] Xcode ติดตั้งแล้ว + เปิดครั้งแรกจบ "additional components" แล้ว
 - [ ] Apple ID ล็อกอินแล้วใน Xcode → Settings → Accounts (มี Personal Team)
+- [ ] CocoaPods ติดตั้งแล้ว (`pod --version` ขึ้นเลข — §2.2)
 - [ ] Node.js ติดตั้งแล้ว (`node --version` ขึ้นเลข)
 - [ ] `sudo xcodebuild -license accept` รันแล้ว
 
@@ -220,7 +242,7 @@ iPhone อาจขึ้นว่า "Untrusted Developer" — ปลดล็�
    - แนะนำให้ตั้งให้เปิดเองทุกครั้งที่เปิดเครื่อง: คลิกขวาไอคอน AltServer → มีตัวเลือก **Launch at Login** (สำคัญมาก — ถ้า Mac ปิดอยู่ จะ refresh ไม่ได้)
 3. ต่อ iPhone เข้า Mac ด้วยสาย (ครั้งเดียวพอ)
 4. คลิกไอคอน AltServer ในแถบเมนู → **Install AltStore** → เลือก **iPhone ของเจ้าของ**
-5. มันจะถาม **Apple ID ฟรี** — ใส่ Apple ID **เดียวกับที่ล็อกอินใน Xcode** (ข้อ 2.3) และรหัส app-specific password:
+5. มันจะถาม **Apple ID ฟรี** — ใส่ Apple ID **เดียวกับที่ล็อกอินใน Xcode** (ข้อ 2.4) และรหัส app-specific password:
    - สร้าง app-specific password ที่ https://appleid.apple.com → Sign-In and Security → **App-Specific Passwords** → กด **+** ตั้งชื่อว่า "AltStore" → คัดลอกรหัสที่ได้มาวาง
 6. รอจน AltStore โผล่เป็นแอปบน iPhone (ถ้า iPhone ขึ้น "Untrusted Developer" ให้ trust ตามข้อ 4.3)
 
@@ -267,7 +289,8 @@ iPhone อาจขึ้นว่า "Untrusted Developer" — ปลดล็�
 | แอปเปิดไม่ได้ ไอคอนเทา | แอปหมดอายุ 7 วัน | เปิด AltStore → Refresh All หรือ build ใหม่ (ข้อ 4.2) |
 | "Untrusted Developer" | ยังไม่ได้ trust profile | ข้อ 4.3 — Settings → General → VPN & Device Management → Trust |
 | เมนู Developer Mode ไม่มี | iOS ยังไม่รู้จักเครื่อง dev | เสียบสาย + รัน build หนึ่งครั้ง แล้วเมนูจะโผล่ (ข้อ 4.1) |
-| Build fail: "App ID limit" | โดนเพดาน 10 App ID ของบัญชีฟรี | รอครบ 7 วันนับจากครั้งล่าสุด หรือลบ App ID เก่าที่ developer.apple.com |
+| Build fail: บ่นหา `pod` / "CocoaPods not found" | Mac ยังไม่ได้ติดตั้ง CocoaPods | ติดตั้งตาม §2.2 (`brew install cocoapods`) แล้วรัน build ใหม่ |
+| Build fail: "App ID limit" | โดนเพดาน 10 App ID ของบัญชีฟรี | รอให้ครบ 7 วันนับจากวันสร้าง App ID เก่า ให้ App ID เก่าหมดอายุเอง (บัญชีฟรีลบมือไม่ได้ — ไม่มีหน้าจัดการ Identifiers) |
 | Build fail: บ่นเรื่อง signing / team | ยังไม่ได้เลือก Personal Team | เปิด `mobile/ios/*.xcworkspace` ใน Xcode → ทุก target → Signing & Capabilities → เลือก Personal Team แล้ว build ใหม่ |
 | `expo run:ios` บ่นหา device | iPhone ยังไม่ Trust เครื่อง Mac / สายหลวม | ปลด-เสียบสาย กด Trust ใหม่ หรือเสียบตรง (ไม่ผ่าน hub) |
 | AltStore refresh ไม่ยอมทำงาน | Mac ปิด / AltServer ไม่ได้เปิด / ต่าง Wi-Fi | เปิด Mac + AltServer (Launch at Login) + Wi-Fi วงเดียวกัน แล้วกด Refresh All มือหนึ่งครั้งเพื่อบังคับ |
