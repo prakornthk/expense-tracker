@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +13,7 @@ import { Database, List } from "lucide-react-native";
 
 import { parseQuickEntry } from "@/lib/parser";
 import { getLocalDb } from "@/lib/db-native";
-import { listTransactionsByDate, quickEntry } from "@/lib/store";
+import { countRows, listTransactionsByDate, quickEntry } from "@/lib/store";
 import { formatThb, type QuickEntryResult, type TransactionType } from "@/lib/types";
 import { todayBangkok } from "@/lib/datetime";
 import { refreshWidgetData } from "@/lib/widget-data";
@@ -24,6 +23,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SegmentedPill } from "@/components/ui/SegmentedPill";
 import { SpringCheckmark } from "@/components/ui/SpringCheckmark";
 import { Surface } from "@/components/ui/Surface";
+import { TextField } from "@/components/ui/TextField";
 import { TodaySummaryCard } from "@/components/ui/TodaySummaryCard";
 import { saveSuccessHaptic } from "@/lib/haptics";
 import { radius, spacing, type Palette } from "@/theme/palette";
@@ -45,13 +45,15 @@ export default function QuickEntryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<QuickEntryResult | null>(null);
   const [today, setToday] = useState<{ incomeSatang: number; expenseSatang: number } | null>(null);
+  /** จำนวนรายการทั้งหมดบนเครื่อง — ใช้ตัดสินแสดง hint ใต้การ์ดเฉพาะผู้ใช้ใหม่เท่านั้น */
+  const [totalTransactions, setTotalTransactions] = useState<number | null>(null);
 
   const loadToday = useCallback(async () => {
     try {
       const db = await getLocalDb();
       const summary = summarizeToday(await listTransactionsByDate(db, todayBangkok()));
       setToday({ incomeSatang: summary.incomeSatang, expenseSatang: summary.expenseSatang });
-
+      setTotalTransactions((await countRows(db)).transactions);
     } catch {
       // ยอดวันนี้เป็นข้อมูลเสริม — โหลดไม่ได้ไม่กระทบ flow จดด่วน รอบหลังบันทึกถัดไปจะลองใหม่
     }
@@ -125,17 +127,8 @@ export default function QuickEntryScreen() {
               value={type}
               onChange={setType}
             />
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: palette.border,
-                  backgroundColor: palette.background,
-                  color: palette.foreground,
-                },
-              ]}
+            <TextField
               placeholder={type === "expense" ? "เช่น 60 กาแฟ" : "เช่น 500 ขายของ"}
-              placeholderTextColor={palette.mutedForeground}
               value={text}
               onChangeText={(value) => {
                 setText(value);
@@ -167,9 +160,11 @@ export default function QuickEntryScreen() {
             <PrimaryButton label="บันทึก" onPress={() => void submit()} disabled={!text.trim()} busy={busy} />
           </Surface>
 
-          <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-            ข้อมูลเก็บในเครื่องของคุณ ใช้ได้แม้ไม่มีอินเทอร์เน็ต — สำรอง/ย้ายเครื่องได้ที่หน้า ข้อมูล
-          </Text>
+          {totalTransactions === 0 ? (
+            <Text style={[styles.hint, { color: palette.mutedForeground }]}>
+              ข้อมูลเก็บในเครื่องของคุณ ใช้ได้แม้ไม่มีอินเทอร์เน็ต — สำรอง/ย้ายเครื่องได้ที่หน้า ข้อมูล
+            </Text>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

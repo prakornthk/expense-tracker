@@ -9,7 +9,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,9 +44,10 @@ import { ErrorCard } from "@/components/ui/ErrorCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { CategoryCircle } from "@/components/ui/CategoryCircle";
+import { CategoryCircle, resolveCategoryVisual } from "@/components/ui/CategoryCircle";
 import { SegmentedPill } from "@/components/ui/SegmentedPill";
 import { Surface } from "@/components/ui/Surface";
+import { TextField } from "@/components/ui/TextField";
 import { TodaySummaryCard } from "@/components/ui/TodaySummaryCard";
 import { radius, spacing, type Palette } from "@/theme/palette";
 import { fontFamilies, tabularNums, typography } from "@/theme/typography";
@@ -231,7 +231,7 @@ function ListRow({
   index: number;
   onPress: () => void;
 }) {
-  const { palette } = useAppTheme();
+  const { palette, mode } = useAppTheme();
   const styles = makeStyles(palette);
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(reduceMotion ? 1 : 0);
@@ -249,6 +249,11 @@ function ListRow({
   }));
 
   const isIncome = transaction.type === "income";
+  const categoryVisual = resolveCategoryVisual(
+    transaction.category_name ?? transaction.note,
+    transaction.type,
+  ).visual;
+  const chipFg = mode === "dark" ? categoryVisual.fgDark : categoryVisual.fg;
 
   return (
     <Animated.View style={animated}>
@@ -264,8 +269,13 @@ function ListRow({
               {transaction.note ?? transaction.category_name ?? (isIncome ? "รายรับ" : "รายจ่าย")}
             </Text>
             {transaction.category_name ? (
-              <View style={[styles.chip, { backgroundColor: palette.accentSoft }]}>
-                <Text style={[styles.chipText, { color: palette.primary }]}>{transaction.category_name}</Text>
+              <View
+                style={[
+                  styles.chip,
+                  { backgroundColor: categoryVisual.bg },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: chipFg }]}>{transaction.category_name}</Text>
               </View>
             ) : null}
           </View>
@@ -396,22 +406,13 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved }: Edi
             onChange={setType}
           />
 
-          <TextInput
-            style={[styles.input, { borderColor: palette.border, backgroundColor: palette.background, color: palette.foreground }]}
+          <TextField
             placeholder="จำนวนเงิน (บาท) เช่น 45.50"
-            placeholderTextColor={palette.mutedForeground}
             keyboardType="decimal-pad"
             value={amountBaht}
             onChangeText={setAmountBaht}
           />
-          <TextInput
-            style={[styles.input, { borderColor: palette.border, backgroundColor: palette.background, color: palette.foreground }]}
-            placeholder="โน้ต"
-            placeholderTextColor={palette.mutedForeground}
-            value={note}
-            onChangeText={setNote}
-            multiline
-          />
+          <TextField placeholder="โน้ต" value={note} onChangeText={setNote} multiline />
 
           <Text style={[styles.label, { color: palette.foreground }]}>หมวด</Text>
           <View style={styles.categoryWrap}>

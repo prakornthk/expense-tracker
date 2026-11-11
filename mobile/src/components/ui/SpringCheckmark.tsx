@@ -49,7 +49,7 @@ export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: palette.income,
+            backgroundColor: palette.accentSoft,
           },
         ]}
       >
@@ -57,8 +57,8 @@ export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
           style={[
             styles.checkShort,
             {
-              borderBottomColor: palette.onAccent,
-              borderWidth: size * 0.11,
+              borderBottomColor: palette.primary,
+              borderWidth: 2.5,
               width: size * 0.34,
               transform: [{ rotate: "45deg" }],
             },
@@ -68,8 +68,8 @@ export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
           style={[
             styles.checkLong,
             {
-              borderBottomColor: palette.onAccent,
-              borderWidth: size * 0.11,
+              borderBottomColor: palette.primary,
+              borderWidth: 2.5,
               width: size * 0.56,
               transform: [{ rotate: "-45deg" }],
             },

@@ -7,7 +7,7 @@ import { HardDriveDownload, WifiOff, Zap, type LucideIcon } from "lucide-react-n
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { markOnboardingSeen } from "@/lib/onboarding-seen";
-import { radius, spacing, type Palette } from "@/theme/palette";
+import { spacing, type Palette } from "@/theme/palette";
 import { fontFamilies, typography } from "@/theme/typography";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
@@ -20,7 +20,7 @@ const PAGES: { Icon: LucideIcon; title: string; description: string }[] = [
   {
     Icon: Zap,
     title: "จดรายรับรายจ่าย จบบรรทัดเดียว",
-    description: "พิมพ์ `60 กาแฟ` แล้วกด Enter — แอปแยกจำนวนและหมวดให้เอง เรียนรู้คำที่คุณใช้ประจำ",
+    description: "พิมพ์ “60 กาแฟ” แล้วกด Enter — แอปแยกจำนวนและหมวดให้เอง เรียนรู้คำที่คุณใช้ประจำ",
   },
   {
     Icon: WifiOff,
@@ -165,5 +165,3 @@ const makeStyles = (palette: Palette) =>
       borderRadius: 4,
     },
   });
-
-void radius;

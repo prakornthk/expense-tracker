@@ -66,6 +66,13 @@ describe("palette — ตัวแปร B bright + emerald ตรงตาร�
     expect(categoryVisuals.income.bg).toBe("rgba(22, 163, 74, 0.14)");
   });
 
+  it("สีไอคอน dark ของทุกหมวดสว่างกว่า light (contrast บนพื้นเข้ม)", () => {
+    for (const key of Object.keys(categoryVisuals) as (keyof typeof categoryVisuals)[]) {
+      const { fg, fgDark } = categoryVisuals[key];
+      expect(parseInt(fgDark.slice(1, 3), 16)).toBeGreaterThan(parseInt(fg.slice(1, 3), 16));
+    }
+  });
+
   it("มุมโค้ง scale ตายตัว: การ์ด 18 / pill 999", () => {
     expect(radius.card).toBe(18);
     expect(radius.pill).toBe(999);

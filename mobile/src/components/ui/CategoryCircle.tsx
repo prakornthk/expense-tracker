@@ -5,11 +5,12 @@ import {
   Package,
   ReceiptText,
   ShoppingBag,
-  UtensilsCrossed,
+  Utensils,
   type LucideIcon,
 } from "lucide-react-native";
 
 import { categoryVisuals, type CategoryVisual } from "@/theme/palette";
+import { useAppTheme } from "@/theme/ThemeProvider";
 import type { TransactionType } from "@/lib/types";
 
 interface CategoryVisualInfo {
@@ -25,7 +26,7 @@ const KEYWORD_RULES: { keywords: string[]; key: keyof typeof categoryVisuals }[]
 ];
 
 const ICONS: Record<keyof typeof categoryVisuals, LucideIcon> = {
-  food: UtensilsCrossed,
+  food: Utensils,
   transport: BusFront,
   shopping: ShoppingBag,
   bills: ReceiptText,
@@ -62,6 +63,7 @@ interface CategoryCircleProps {
 
 /** วงกลมพื้นพาสเทล + ไอคอนหมวด (stroke 1.75 ตาม fine details) */
 export function CategoryCircle({ name, type, size = 36, iconSize = 18, style }: CategoryCircleProps) {
+  const { mode } = useAppTheme();
   const { visual, Icon } = resolveCategoryVisual(name, type);
   return (
     <View
@@ -77,7 +79,7 @@ export function CategoryCircle({ name, type, size = 36, iconSize = 18, style }: 
         style,
       ]}
     >
-      <Icon size={iconSize} color={visual.fg} strokeWidth={1.75} />
+      <Icon size={iconSize} color={mode === "dark" ? visual.fgDark : visual.fg} strokeWidth={1.75} />
     </View>
   );
 }

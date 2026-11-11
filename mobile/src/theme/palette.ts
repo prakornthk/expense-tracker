@@ -9,8 +9,10 @@ export type ThemeMode = "light" | "dark";
 export interface CategoryVisual {
   /** พื้นวงกลมพาสเทลของหมวด (คงที่ทั้ง light/dark ตามมติ) */
   bg: string;
-  /** สีไอคอนบนวงกลม */
+  /** สีไอคอน/ตัวอักษรบนพื้นนั้น (light) */
   fg: string;
+  /** สีไอคอน/ตัวอักษรเวอร์ชัน dark — สว่างขึ้น 1 สเต็ปเพื่อ contrast บนพื้นเข้ม */
+  fgDark: string;
 }
 
 export interface Palette {
@@ -86,14 +88,14 @@ export function getPalette(mode: ThemeMode): Palette {
   return mode === "dark" ? paletteDark : paletteLight;
 }
 
-/** วงกลมพาสเทลหมวด — คงที่ทั้ง light/dark ตามมติ (ATLA-639) */
+/** วงกลมพาสเทลหมวด — พื้นคงที่ทั้ง light/dark ตามมติ (ATLA-639); fgDark สว่างขึ้นสำหรับ dark */
 export const categoryVisuals = {
-  food: { bg: "rgba(234, 88, 12, 0.14)", fg: "#ea580c" },
-  transport: { bg: "rgba(37, 99, 235, 0.13)", fg: "#2563eb" },
-  shopping: { bg: "rgba(147, 51, 234, 0.12)", fg: "#9333ea" },
-  bills: { bg: "rgba(13, 148, 136, 0.14)", fg: "#0d9488" },
-  income: { bg: "rgba(22, 163, 74, 0.14)", fg: "#16a34a" },
-  other: { bg: "rgba(107, 114, 128, 0.12)", fg: "#6b7280" },
+  food: { bg: "rgba(234, 88, 12, 0.14)", fg: "#ea580c", fgDark: "#fb923c" },
+  transport: { bg: "rgba(37, 99, 235, 0.13)", fg: "#2563eb", fgDark: "#60a5fa" },
+  shopping: { bg: "rgba(147, 51, 234, 0.12)", fg: "#9333ea", fgDark: "#c084fc" },
+  bills: { bg: "rgba(13, 148, 136, 0.14)", fg: "#0d9488", fgDark: "#2dd4bf" },
+  income: { bg: "rgba(22, 163, 74, 0.14)", fg: "#16a34a", fgDark: "#4ade80" },
+  other: { bg: "rgba(107, 114, 128, 0.12)", fg: "#6b7280", fgDark: "#a1a1aa" },
 } satisfies Record<string, CategoryVisual>;
 
 /** มุมโค้ง scale ตายตัวทั้งโปรเจกต์ (ฐาน AC งานช่าง ATLA-639) */
