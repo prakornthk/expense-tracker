@@ -1,10 +1,8 @@
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
-import { useReducedMotion } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 
-import { useAuroraTheme } from "@/theme/ThemeProvider";
-import { auroraSurfaceText } from "@/theme/palette";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 interface SpringCheckmarkProps {
   /** true เมื่อเพิ่งเซฟสำเร็จ — component ย่อ/ขยายด้วย spring ตามการเปลี่ยนค่า */
@@ -17,7 +15,7 @@ interface SpringCheckmarkProps {
  * Reduce Motion → แสดง/หายแบบ fade ไร้ spring (AC4.5 — haptic ยังทำงานจากฝั่ง caller)
  */
 export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
-  const { palette } = useAuroraTheme();
+  const { palette } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
@@ -59,7 +57,7 @@ export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
           style={[
             styles.checkShort,
             {
-              borderBottomColor: auroraSurfaceText.text,
+              borderBottomColor: palette.onAccent,
               borderWidth: size * 0.11,
               width: size * 0.34,
               transform: [{ rotate: "45deg" }],
@@ -70,7 +68,7 @@ export function SpringCheckmark({ visible, size = 28 }: SpringCheckmarkProps) {
           style={[
             styles.checkLong,
             {
-              borderBottomColor: auroraSurfaceText.text,
+              borderBottomColor: palette.onAccent,
               borderWidth: size * 0.11,
               width: size * 0.56,
               transform: [{ rotate: "-45deg" }],

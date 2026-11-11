@@ -1,25 +1,35 @@
 import { useEffect, useState } from "react";
-import { Image, View, useColorScheme } from "react-native";
+import { Image, useColorScheme } from "react-native";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import { useFonts } from "expo-font";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, useReducedMotion } from "react-native-reanimated";
 
-import { AuroraThemeProvider, useAuroraTheme } from "@/theme/ThemeProvider";
-import { auroraDark, auroraLight } from "@/theme/palette";
+import { AppThemeProvider, useAppTheme } from "@/theme/ThemeProvider";
+import { paletteDark, paletteLight } from "@/theme/palette";
+import { fontFamilies } from "@/theme/typography";
 import { hasSeenOnboarding } from "@/lib/onboarding-seen";
 
-// คง native splash (ไล่สี Aurora + ไอคอน) ไว้จนแอปพร้อม — ไม่มีจอขาว/เทาเดา (AC3.1)
+// คง native splash ไว้จนแอปพร้อม — ไม่มีจอขาว/เทาเดา
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+const fontSources = {
+  [fontFamilies.regular]: require("../../assets/fonts/IBMPlexSansThai-Regular.ttf"),
+  [fontFamilies.medium]: require("../../assets/fonts/IBMPlexSansThai-Medium.ttf"),
+  [fontFamilies.semibold]: require("../../assets/fonts/IBMPlexSansThai-SemiBold.ttf"),
+  [fontFamilies.bold]: require("../../assets/fonts/IBMPlexSansThai-Bold.ttf"),
+};
+
 /**
- * Root layout — Aurora theme (dark default ตาม system, AC1.3) + splash fade-out (AC3.2)
- * + gate onboarding ครั้งแรก (AC2.1 — seen flag ใน Keychain รอด uninstall ตาม AC2.2)
+ * Root layout — ภาษาดีไซน์ใหม่ (ตัวแปร B bright + emerald, light-first ตาม ATLA-639)
+ * IBM Plex Sans Thai bundle ในแอป + splash fade-out + gate onboarding ครั้งแรก
  */
 export default function Layout() {
   const colorScheme = useColorScheme();
-  const isDark = colorScheme !== "light";
-  const palette = isDark ? auroraDark : auroraLight;
+  const isDark = colorScheme === "dark";
+  const palette = isDark ? paletteDark : paletteLight;
+  const [fontsLoaded] = useFonts(fontSources);
 
   const routerTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),
@@ -56,9 +66,11 @@ export default function Layout() {
     };
   }, []);
 
+  if (!fontsLoaded) return null;
+
   return (
     <ThemeProvider value={routerTheme}>
-      <AuroraThemeProvider>
+      <AppThemeProvider>
         <StatusBar style={isDark ? "light" : "dark"} />
         <SplashController onboardingChecked={onboardingChecked} />
         <Stack screenOptions={{ headerShown: false }}>
@@ -67,18 +79,17 @@ export default function Layout() {
           <Stack.Screen name="data" />
           <Stack.Screen name="onboarding" />
         </Stack>
-      </AuroraThemeProvider>
+      </AppThemeProvider>
     </ThemeProvider>
   );
 }
 
 /**
- * ซ่อน native splash เมื่อ root พร้อม — มี overlay ภาพเดียวกับ splash ค้างไว้แล้ว fade ออก
- * (SDK นี้ยังไม่มี native fade API — fade เกิดที่ overlay, AC3.2)
- * Reduce Motion → ซ่อนทันทีไม่ fade (AC4.5)
+ * ซ่อน native splash เมื่อ root พร้อม — overlay สีพื้นเดียวกับจอ (ไม่มีภาพ gradient Aurora แล้ว)
+ * Reduce Motion → ซ่อนทันทีไม่ fade
  */
 function SplashController({ onboardingChecked }: { onboardingChecked: boolean }) {
-  const { mode } = useAuroraTheme();
+  const { mode, palette } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   const [hideStarted, setHideStarted] = useState(false);
@@ -118,16 +129,27 @@ function SplashController({ onboardingChecked }: { onboardingChecked: boolean })
   return (
     <Animated.View
       pointerEvents="none"
-      style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, style]}
+      style={[
+        {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: palette.background,
+        },
+        style,
+      ]}
     >
+      {/* ภาพเดียวกับ native splash (ไอคอน geometric ตัวแปร B) — fade ออกพร้อมกันไม่กระพริบ */}
       <Image
         source={
           mode === "dark"
-            ? require("../../assets/images/splash-bg-dark.png")
-            : require("../../assets/images/splash-bg-light.png")
+            ? require("../../assets/images/splash-icon-dark.png")
+            : require("../../assets/images/splash-icon-light.png")
         }
-        style={{ flex: 1, width: "100%", height: "100%" }}
-        resizeMode="cover"
+        style={{ width: 160, height: 160, position: "absolute", alignSelf: "center", top: "42%" }}
+        resizeMode="contain"
       />
     </Animated.View>
   );

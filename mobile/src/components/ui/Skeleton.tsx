@@ -6,11 +6,12 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
+  useReducedMotion,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 
-import { useAuroraTheme } from "@/theme/ThemeProvider";
-import { useReducedMotion } from "react-native-reanimated";
+import { useAppTheme } from "@/theme/ThemeProvider";
+import { radius, type Palette } from "@/theme/palette";
 
 interface SkeletonProps {
   width?: number | `${number}%`;
@@ -20,11 +21,11 @@ interface SkeletonProps {
 }
 
 /**
- * กระดูกโครงร่าง shimmer (AC3.3) — ใช้แทน ActivityIndicator เต็มจอ
- * Reduce Motion → ไม่วิ่ง shimmer เป็นบล็อกนิ่ง (AC4.5)
+ * กระดูกโครงร่าง shimmer — ห้าม spinner เต็มจอ (ฐาน AC สถานะโหลด ATLA-639)
+ * Reduce Motion → ไม่วิ่ง shimmer เป็นบล็อกนิ่ง
  */
 export function Skeleton({ width = "100%", height = 16, radius = 8, style }: SkeletonProps) {
-  const { palette } = useAuroraTheme();
+  const { palette } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(0);
 
@@ -47,10 +48,10 @@ export function Skeleton({ width = "100%", height = 16, radius = 8, style }: Ske
     transform: [{ translateX: progress.value * 320 - 80 }],
   }));
 
-  const baseColor = palette.muted;
+  const baseColor = palette.secondary;
   const highlightColors = useMemo(
-    () => ["transparent", "rgba(255, 255, 255, 0.55)", "transparent"] as const,
-    [],
+    () => ["transparent", palette.shimmerHighlight, "transparent"] as const,
+    [palette.shimmerHighlight],
   );
 
   return (
@@ -83,47 +84,55 @@ export function Skeleton({ width = "100%", height = 16, radius = 8, style }: Ske
 }
 
 /**
- * Skeleton ของจอจดด่วน (AC3.3) — ใช้แทน ActivityIndicator ช่วง checking session ใน index.tsx
+ * Skeleton ของจอจดด่วน — โครงตามจอ redesign ใหม่
  */
 export function QuickEntrySkeleton() {
-  const { palette } = useAuroraTheme();
+  const { palette } = useAppTheme();
+  const styles = makeStyles(palette);
   return (
     <View style={styles.screen} accessibilityLabel="กำลังโหลดจอจดด่วน">
       <View style={styles.header}>
-        <Skeleton width={90} height={24} radius={8} />
-        <Skeleton width={70} height={16} radius={8} />
+        <Skeleton width={90} height={28} radius={8} />
+        <Skeleton width={40} height={40} radius={20} />
       </View>
-      <View style={styles.typeRow}>
-        <Skeleton width={72} height={36} radius={10} />
-        <Skeleton width={72} height={36} radius={10} />
+      <View style={styles.center}>
+        <Skeleton width={220} height={56} radius={radius.card} />
+        <View style={styles.subRow}>
+          <Skeleton width={72} height={40} radius={radius.inner} />
+          <Skeleton width={72} height={40} radius={radius.inner} />
+          <Skeleton width={72} height={40} radius={radius.inner} />
+        </View>
       </View>
-      <Skeleton width="100%" height={56} radius={14} />
-      <Skeleton width="100%" height={180} radius={16} style={{ marginTop: 4 }} />
-      <View style={styles.footer}>
-        <Skeleton width="100%" height={52} radius={14} />
-      </View>
+      <Skeleton width="100%" height={64} radius={radius.field} />
+      <Skeleton width="100%" height={52} radius={radius.pill} style={{ marginTop: "auto", marginBottom: 16 }} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    gap: 16,
-    paddingHorizontal: 20,
-    paddingTop: 24,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  typeRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  footer: {
-    marginTop: "auto",
-    paddingBottom: 16,
-  },
-});
+const makeStyles = (palette: Palette) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      gap: 16,
+      paddingHorizontal: 16,
+      paddingTop: 24,
+      backgroundColor: palette.background,
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    center: {
+      alignItems: "center",
+      gap: 16,
+    },
+    subRow: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    footer: {
+      marginTop: "auto",
+      paddingBottom: 16,
+    },
+  });

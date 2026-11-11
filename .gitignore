@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local sqlite database
 data/
+
+# icon generator deps (script is committed; deps install locally)
+icongen/node_modules

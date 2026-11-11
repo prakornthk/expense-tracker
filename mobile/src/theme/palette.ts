@@ -1,157 +1,114 @@
 /**
- * Aurora palette ของ mobile — แปลงตรงจาก web `app/globals.css` (`:root` + `.dark`)
- * ห้ามแก้ค่า oklch ต้นทางหรือจานสีด้วยมือ (มติเจ้าขอล็อก ATLA-620 มติ 1 — ไม่มีรอบเลือกพาเลตต์)
- * ค่า hex ต้องตรงกับ oklchToHex(source) — ตรวจด้วย palette.test.ts
+ * Design token ตัวแปร B — bright + emerald (light-first) — ATLA-639/ATLA-640
+ * ค่า hex อ้างอิงทางการจากตารางที่เจ้าของเลือก (Mika ส่งบน ATLA-639) — แก้ค่าต้องอ้างมติใหม่
+ * ตรวจค่าตายตัวด้วย palette.test.ts
  */
-import { oklchToHex, oklchToRgba, type Oklch } from "./oklch";
 
-interface TokenSource {
-  source: Oklch;
-  alpha?: number;
+export type ThemeMode = "light" | "dark";
+
+export interface CategoryVisual {
+  /** พื้นวงกลมพาสเทลของหมวด (คงที่ทั้ง light/dark ตามมติ) */
+  bg: string;
+  /** สีไอคอนบนวงกลม */
+  fg: string;
 }
 
-function resolve<T extends Record<keyof AuroraPalette, TokenSource>>(
-  tokens: T,
-): AuroraPalette {
-  const out = {} as Record<keyof AuroraPalette, string>;
-  for (const name of Object.keys(tokens) as (keyof AuroraPalette)[]) {
-    const { source, alpha } = tokens[name];
-    out[name] = alpha !== undefined ? oklchToRgba({ ...source, alpha }) : oklchToHex(source);
-  }
-  return out;
-}
-
-const lightSources = {
-  income: { source: { l: 0.55, c: 0.15, h: 168 } },
-  expense: { source: { l: 0.52, c: 0.16, h: 30 } },
-  background: { source: { l: 0.98, c: 0.01, h: 280 } },
-  foreground: { source: { l: 0.2, c: 0.03, h: 285 } },
-  card: { source: { l: 0.995, c: 0.004, h: 280 } },
-  cardForeground: { source: { l: 0.2, c: 0.03, h: 285 } },
-  popover: { source: { l: 0.995, c: 0.004, h: 280 } },
-  popoverForeground: { source: { l: 0.2, c: 0.03, h: 285 } },
-  primary: { source: { l: 0.54, c: 0.2, h: 290 } },
-  primaryForeground: { source: { l: 0.985, c: 0.005, h: 290 } },
-  secondary: { source: { l: 0.945, c: 0.02, h: 275 } },
-  secondaryForeground: { source: { l: 0.3, c: 0.05, h: 280 } },
-  muted: { source: { l: 0.95, c: 0.015, h: 275 } },
-  mutedForeground: { source: { l: 0.5, c: 0.03, h: 282 } },
-  accent: { source: { l: 0.93, c: 0.03, h: 275 } },
-  accentForeground: { source: { l: 0.3, c: 0.07, h: 280 } },
-  destructive: { source: { l: 0.577, c: 0.245, h: 27.325 } },
-  border: { source: { l: 0.9, c: 0.015, h: 278 } },
-  input: { source: { l: 0.9, c: 0.015, h: 278 } },
-  ring: { source: { l: 0.6, c: 0.16, h: 285 } },
-  chart1: { source: { l: 0.55, c: 0.2, h: 295 } },
-  chart2: { source: { l: 0.55, c: 0.17, h: 260 } },
-  chart3: { source: { l: 0.6, c: 0.12, h: 220 } },
-  chart4: { source: { l: 0.62, c: 0.11, h: 190 } },
-  chart5: { source: { l: 0.62, c: 0.13, h: 165 } },
-} satisfies Record<string, TokenSource>;
-
-const darkSources = {
-  income: { source: { l: 0.68, c: 0.15, h: 168 } },
-  expense: { source: { l: 0.64, c: 0.15, h: 28 } },
-  background: { source: { l: 0.16, c: 0.03, h: 282 } },
-  foreground: { source: { l: 0.95, c: 0.015, h: 280 } },
-  card: { source: { l: 0.21, c: 0.035, h: 282 } },
-  cardForeground: { source: { l: 0.95, c: 0.015, h: 280 } },
-  popover: { source: { l: 0.21, c: 0.035, h: 282 } },
-  popoverForeground: { source: { l: 0.95, c: 0.015, h: 280 } },
-  primary: { source: { l: 0.7, c: 0.16, h: 290 } },
-  primaryForeground: { source: { l: 0.17, c: 0.04, h: 285 } },
-  secondary: { source: { l: 0.27, c: 0.04, h: 280 } },
-  secondaryForeground: { source: { l: 0.92, c: 0.02, h: 278 } },
-  muted: { source: { l: 0.26, c: 0.035, h: 280 } },
-  mutedForeground: { source: { l: 0.7, c: 0.03, h: 282 } },
-  accent: { source: { l: 0.3, c: 0.05, h: 280 } },
-  accentForeground: { source: { l: 0.93, c: 0.02, h: 278 } },
-  destructive: { source: { l: 0.704, c: 0.191, h: 22.216 } },
-  border: { source: { l: 0.95, c: 0.02, h: 280 }, alpha: 0.12 },
-  input: { source: { l: 0.95, c: 0.02, h: 280 }, alpha: 0.16 },
-  ring: { source: { l: 0.62, c: 0.14, h: 288 } },
-  chart1: { source: { l: 0.68, c: 0.18, h: 295 } },
-  chart2: { source: { l: 0.66, c: 0.15, h: 260 } },
-  chart3: { source: { l: 0.7, c: 0.11, h: 220 } },
-  chart4: { source: { l: 0.7, c: 0.1, h: 190 } },
-  chart5: { source: { l: 0.7, c: 0.12, h: 165 } },
-} satisfies Record<string, TokenSource>;
-
-export type AuroraMode = "light" | "dark";
-
-export interface AuroraPalette {
-  income: string;
-  expense: string;
+export interface Palette {
   background: string;
-  foreground: string;
   card: string;
   cardForeground: string;
-  popover: string;
-  popoverForeground: string;
-  primary: string;
-  primaryForeground: string;
-  secondary: string;
-  secondaryForeground: string;
-  muted: string;
-  mutedForeground: string;
-  accent: string;
-  accentForeground: string;
-  destructive: string;
   border: string;
-  input: string;
+  foreground: string;
+  mutedForeground: string;
+  /** accent emerald — ปุ่มหลัก/ตัวเลขรายรับ */
+  primary: string;
+  /** สีตัวอักษรบนพื้น accent */
+  primaryForeground: string;
+  /** พื้น accent จาง — badge/pill หมวด */
+  accentSoft: string;
+  income: string;
+  /** ตัวเลขรายจ่าย — โทนกลาง (ตัวเลขเป็นพระเอก ไม่ใช้แดง) ตามหน้า tunnel ที่อนุมัติ */
+  expense: string;
+  destructive: string;
+  /** focus ring = accent ทึบ 28% (light) / 38% (dark) */
   ring: string;
-  chart1: string;
-  chart2: string;
-  chart3: string;
-  chart4: string;
-  chart5: string;
+  /** พื้น segment ไม่ active / chip / skeleton */
+  secondary: string;
+  /** เงาการ์ด E1 — dark ไม่ใช้เงา (เส้น border ทำหน้าที่แทน) */
+  shadowColor: string | null;
+  /** highlight ของ skeleton shimmer */
+  shimmerHighlight: string;
+  /** สีตัวอักษรบนพื้น accent (ชื่อเดิมที่ component อ้างถึง) */
+  onAccent: string;
 }
 
-export const auroraLight = resolve(lightSources) as AuroraPalette;
-export const auroraDark = resolve(darkSources) as AuroraPalette;
-
-/** `.aurora-surface` — ไล่เฉด 135° (มุมบนซ้าย → ล่างขวา) 4 stops ค่าตามเว็บ */
-export interface AuroraGradient {
-  colors: [string, string, string, string];
-  locations: [number, number, number, number];
-  start: { x: number; y: number };
-  end: { x: number; y: number };
-}
-
-export const auroraGradientLight: AuroraGradient = {
-  colors: [
-    oklchToHex({ l: 0.52, c: 0.18, h: 300 }),
-    oklchToHex({ l: 0.5, c: 0.17, h: 262 }),
-    oklchToHex({ l: 0.55, c: 0.13, h: 215 }),
-    oklchToHex({ l: 0.6, c: 0.14, h: 172 }),
-  ],
-  locations: [0, 0.42, 0.68, 1],
-  start: { x: 0, y: 0 },
-  end: { x: 1, y: 1 },
+export const paletteLight: Palette = {
+  background: "#f5f6f5",
+  card: "#ffffff",
+  cardForeground: "#111827",
+  border: "#e4e7e5",
+  foreground: "#111827",
+  mutedForeground: "#6b7280",
+  primary: "#059669",
+  primaryForeground: "#ffffff",
+  accentSoft: "#d1fae5",
+  income: "#059669",
+  expense: "#111827",
+  destructive: "#dc2626",
+  ring: "rgba(5, 150, 105, 0.28)",
+  secondary: "#eceeef",
+  shadowColor: "#111827",
+  shimmerHighlight: "rgba(255, 255, 255, 0.55)",
+  onAccent: "#ffffff",
 };
 
-export const auroraGradientDark: AuroraGradient = {
-  colors: [
-    oklchToHex({ l: 0.42, c: 0.16, h: 300 }),
-    oklchToHex({ l: 0.4, c: 0.15, h: 262 }),
-    oklchToHex({ l: 0.45, c: 0.11, h: 215 }),
-    oklchToHex({ l: 0.5, c: 0.12, h: 172 }),
-  ],
-  locations: [0, 0.42, 0.68, 1],
-  start: { x: 0, y: 0 },
-  end: { x: 1, y: 1 },
+export const paletteDark: Palette = {
+  background: "#09090b",
+  card: "#18181b",
+  cardForeground: "#f4f4f5",
+  border: "#27272a",
+  foreground: "#f4f4f5",
+  mutedForeground: "#a1a1aa",
+  primary: "#34d399",
+  primaryForeground: "#022c22",
+  accentSoft: "rgba(52, 211, 153, 0.14)",
+  income: "#34d399",
+  expense: "#f4f4f5",
+  destructive: "#f87171",
+  ring: "rgba(52, 211, 153, 0.38)",
+  secondary: "#232326",
+  shadowColor: null,
+  shimmerHighlight: "rgba(255, 255, 255, 0.07)",
+  onAccent: "#022c22",
 };
 
-/** สีตัวอักษรบนพื้น aurora-surface (ตายตัวทุกโหมดตามเว็บ) */
-export const auroraSurfaceText = {
-  text: oklchToHex({ l: 0.98, c: 0.01, h: 200 }),
-  textMuted: oklchToRgba({ l: 0.96, c: 0.02, h: 200, alpha: 0.72 }),
-};
-
-export function getAuroraPalette(mode: AuroraMode): AuroraPalette {
-  return mode === "dark" ? auroraDark : auroraLight;
+export function getPalette(mode: ThemeMode): Palette {
+  return mode === "dark" ? paletteDark : paletteLight;
 }
 
-export function getAuroraGradient(mode: AuroraMode) {
-  return mode === "dark" ? auroraGradientDark : auroraGradientLight;
-}
+/** วงกลมพาสเทลหมวด — คงที่ทั้ง light/dark ตามมติ (ATLA-639) */
+export const categoryVisuals = {
+  food: { bg: "rgba(234, 88, 12, 0.14)", fg: "#ea580c" },
+  transport: { bg: "rgba(37, 99, 235, 0.13)", fg: "#2563eb" },
+  shopping: { bg: "rgba(147, 51, 234, 0.12)", fg: "#9333ea" },
+  bills: { bg: "rgba(13, 148, 136, 0.14)", fg: "#0d9488" },
+  income: { bg: "rgba(22, 163, 74, 0.14)", fg: "#16a34a" },
+  other: { bg: "rgba(107, 114, 128, 0.12)", fg: "#6b7280" },
+} satisfies Record<string, CategoryVisual>;
+
+/** มุมโค้ง scale ตายตัวทั้งโปรเจกต์ (ฐาน AC งานช่าง ATLA-639) */
+export const radius = {
+  card: 18,
+  field: 14,
+  inner: 10,
+  pill: 999,
+} as const;
+
+/** spacing กริด 4pt — gutter 16 / section gap 16 / ใน card 12-16 / label-ค่า 4 / แถวลิสต์ 12 */
+export const spacing = {
+  gutter: 16,
+  section: 16,
+  cardInner: 14,
+  labelGap: 4,
+  row: 12,
+} as const;

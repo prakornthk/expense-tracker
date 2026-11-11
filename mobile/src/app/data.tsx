@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ChevronLeft, ChevronRight, FileDown, FileUp, HardDriveDownload } from "lucide-react-native";
 
 import {
   exportBackupAndShare,
@@ -18,20 +13,21 @@ import { getLocalDb } from "@/lib/db-native";
 import { countRows, type RowCounts } from "@/lib/store";
 import { refreshWidgetData } from "@/lib/widget-data";
 import { ErrorCard } from "@/components/ui/ErrorCard";
-import { AuroraSurface } from "@/components/ui/AuroraSurface";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { auroraSurfaceText } from "@/theme/palette";
-import { useAuroraTheme } from "@/theme/ThemeProvider";
+import { Surface } from "@/components/ui/Surface";
+import { radius, spacing, type Palette } from "@/theme/palette";
+import { fontFamilies, tabularNums, typography } from "@/theme/typography";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 /**
- * ข้อมูล & สำรอง (มติ 4 — local-first ไม่มี server ให้ sync: backup/ย้ายเครื่องด้วยไฟล์)
- * - ส่งออกไฟล์ JSON ครบทุกตารางผ่าน share sheet (AC4.1)
- * - นำเข้าไฟล์สำรอง JSON — ย้ายเครื่อง/กู้คืน dedupe ไม่ซ้ำ (AC4.2/AC4.3)
- * - นำเข้าประวัติเดิมจาก DB backup ของ server เก่าบน NiSK (.db) ครั้งเดียว (AC5)
- * โครง/theme เดิมของแอป (AC8.4 — ไม่เริ่มภาษาดีไซน์ใหม่)
+ * ข้อมูล & สำรอง (local-first: backup/ย้ายเครื่องด้วยไฟล์)
+ * - ส่งออกไฟล์ JSON ครบทุกตารางผ่าน share sheet
+ * - นำเข้าไฟล์สำรอง JSON — ย้ายเครื่อง/กู้คืน dedupe ไม่ซ้ำ
+ * - นำเข้าประวัติเดิมจาก DB backup ของ server เก่าบน NiSK (.db) ครั้งเดียว
+ * Redesign (ATLA-639): การ์ด E0 + hairline, ไอคอน Lucide, stat 2 คอลัมน์ — ไม่แตะ logic
  */
 export default function DataScreen() {
-  const { palette } = useAuroraTheme();
+  const { palette } = useAppTheme();
   const styles = makeStyles(palette);
   const [rows, setRows] = useState<RowCounts | null>(null);
   const [busy, setBusy] = useState<null | "export" | "import" | "nisk">(null);
@@ -88,35 +84,35 @@ export default function DataScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
-          <PressableLink label="ย้อนกลับ" onPress={() => router.back()} color={palette.primary} />
+          <PressableIcon icon={ChevronLeft} label="ย้อนกลับ" onPress={() => router.back()} />
           <Text style={[styles.title, { color: palette.foreground }]}>ข้อมูล</Text>
           <View style={styles.headerSpacer} />
         </View>
 
-        <View style={styles.statsCard}>
+        <Surface style={styles.statsCard}>
           <Text style={[styles.statsTitle, { color: palette.foreground }]}>ข้อมูลในเครื่อง</Text>
           {rows ? (
             <View style={styles.statsRow}>
-              <StatCell label="รายการ" value={rows.transactions} palette={palette} />
-              <StatCell label="หมวด" value={rows.categories} palette={palette} />
-              <StatCell label="คำเรียนรู้" value={rows.keywordCategories} palette={palette} />
+              <StatCell label="รายการ" value={rows.transactions} />
+              <StatCell label="หมวด" value={rows.categories} />
+              <StatCell label="คำเรียนรู้" value={rows.keywordCategories} />
             </View>
           ) : (
             <View style={styles.statsRow}>
-              <Skeleton width={72} height={40} radius={10} />
-              <Skeleton width={72} height={40} radius={10} />
-              <Skeleton width={72} height={40} radius={10} />
+              <Skeleton width={72} height={40} radius={radius.inner} />
+              <Skeleton width={72} height={40} radius={radius.inner} />
+              <Skeleton width={72} height={40} radius={radius.inner} />
             </View>
           )}
           <Text style={[styles.statsHint, { color: palette.mutedForeground }]}>
             ข้อมูลทั้งหมดเก็บในเครื่องของคุณ ไม่มีการส่งออกไป server
           </Text>
-        </View>
+        </Surface>
 
         <Text style={[styles.sectionLabel, { color: palette.foreground }]}>สำรอง / ย้ายเครื่อง</Text>
         <ActionCard
-          palette={palette}
           styles={styles}
+          icon={FileDown}
           title="ส่งออกไฟล์สำรอง (JSON)"
           description="ไฟล์เดียวครบทุกตาราง — แชร์ออกไปเก็บไว้ หรือนำไปนำเข้าเครื่องใหม่"
           busy={busy === "export"}
@@ -124,8 +120,8 @@ export default function DataScreen() {
           onPress={() => void run("export")}
         />
         <ActionCard
-          palette={palette}
           styles={styles}
+          icon={FileUp}
           title="นำเข้าไฟล์สำรอง"
           description="เลือกไฟล์ JSON ที่ส่งออกไว้ — รายการที่มีอยู่แล้วจะไม่ถูกนำเข้าซ้ำ"
           busy={busy === "import"}
@@ -135,8 +131,8 @@ export default function DataScreen() {
 
         <Text style={[styles.sectionLabel, { color: palette.foreground }]}>นำเข้าประวัติเดิม</Text>
         <ActionCard
-          palette={palette}
           styles={styles}
+          icon={HardDriveDownload}
           title="นำเข้าข้อมูลจาก server เก่า (.db)"
           description="เลือกไฟล์ DB backup จาก money.quantumatr.com เดิม — รายการ/หมวด/คำเรียนรู้เข้าครบ ใช้ครั้งเดียว"
           busy={busy === "nisk"}
@@ -169,44 +165,41 @@ function importResultText(r: {
   ].join(" • ");
 }
 
-function PressableLink({
+function PressableIcon({
+  icon: Icon,
   label,
   onPress,
-  color,
 }: {
+  icon: typeof ChevronLeft;
   label: string;
   onPress: () => void;
-  color: string;
 }) {
+  const { palette } = useAppTheme();
   return (
-    <Text onPress={onPress} style={{ color, fontSize: 14 }}>
-      {label}
-    </Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+      <Icon size={20} color={palette.foreground} strokeWidth={1.75} />
+      <Text style={{ color: palette.foreground, fontSize: typography.bodySmall.fontSize, fontFamily: fontFamilies.medium }}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
-function StatCell({
-  label,
-  value,
-  palette,
-}: {
-  label: string;
-  value: number;
-  palette: ReturnType<typeof useAuroraTheme>["palette"];
-}) {
+function StatCell({ label, value }: { label: string; value: number }) {
+  const { palette } = useAppTheme();
   return (
-    <View style={{ alignItems: "center", gap: 2 }}>
-      <Text style={{ color: palette.foreground, fontSize: 20, fontWeight: "700" }}>
+    <View style={{ alignItems: "center", gap: 4 }}>
+      <Text style={{ color: palette.foreground, ...typography.title, ...tabularNums }}>
         {value.toLocaleString("th-TH")}
       </Text>
-      <Text style={{ color: palette.mutedForeground, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: palette.mutedForeground, ...typography.caption }}>{label}</Text>
     </View>
   );
 }
 
 interface ActionCardProps {
-  palette: ReturnType<typeof useAuroraTheme>["palette"];
   styles: ReturnType<typeof makeStyles>;
+  icon: typeof FileDown;
   title: string;
   description: string;
   busy: boolean;
@@ -214,30 +207,34 @@ interface ActionCardProps {
   onPress: () => void;
 }
 
-function ActionCard({ palette, styles, title, description, busy, disabled, onPress }: ActionCardProps) {
+function ActionCard({ styles, icon: Icon, title, description, busy, disabled, onPress }: ActionCardProps) {
+  const { palette } = useAppTheme();
   return (
-    <AuroraSurface
+    <Surface
       style={[styles.actionCard, disabled && styles.buttonDisabled]}
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
     >
+      <View style={[styles.actionIconRing, { backgroundColor: palette.accentSoft }]}>
+        <Icon size={18} color={palette.primary} strokeWidth={1.75} />
+      </View>
       <View style={styles.actionTextWrap}>
         <Text style={[styles.actionTitle, { color: palette.foreground }]}>{title}</Text>
         <Text style={[styles.actionDescription, { color: palette.mutedForeground }]}>{description}</Text>
       </View>
       {busy ? (
-        <ActivityIndicator color={auroraSurfaceText.text} />
+        <ActivityIndicator color={palette.primary} />
       ) : (
-        <Text style={[styles.actionChevron, { color: auroraSurfaceText.text }]}>›</Text>
+        <ChevronRight size={18} color={palette.mutedForeground} strokeWidth={1.75} />
       )}
-    </AuroraSurface>
+    </Surface>
   );
 }
 
-const makeStyles = (palette: ReturnType<typeof useAuroraTheme>["palette"]) =>
+const makeStyles = (palette: Palette) =>
   StyleSheet.create({
     safeArea: { flex: 1 },
-    container: { padding: 24, gap: 12, paddingBottom: 48 },
+    container: { padding: spacing.gutter, gap: spacing.section, paddingBottom: 48 },
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -245,29 +242,36 @@ const makeStyles = (palette: ReturnType<typeof useAuroraTheme>["palette"]) =>
       marginBottom: 4,
     },
     headerSpacer: { width: 50 },
-    title: { fontSize: 20, fontWeight: "700" },
+    title: { ...typography.title },
     statsCard: {
-      backgroundColor: palette.card,
-      borderRadius: 16,
-      padding: 16,
-      gap: 10,
+      padding: spacing.gutter,
+      gap: 12,
     },
-    statsTitle: { fontSize: 14, fontWeight: "600" },
+    statsTitle: { ...typography.body, fontFamily: fontFamilies.semibold },
     statsRow: { flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
-    statsHint: { fontSize: 12 },
-    sectionLabel: { fontSize: 14, fontWeight: "600", marginTop: 8 },
+    statsHint: { ...typography.caption },
+    sectionLabel: {
+      ...typography.caption,
+      fontFamily: fontFamilies.semibold,
+      marginTop: 8,
+    },
     actionCard: {
-      borderRadius: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
+      paddingHorizontal: spacing.gutter,
+      paddingVertical: spacing.cardInner,
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
     },
+    actionIconRing: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     actionTextWrap: { flex: 1, gap: 2 },
-    actionTitle: { fontSize: 16, fontWeight: "600" },
-    actionDescription: { fontSize: 12, lineHeight: 17 },
-    actionChevron: { fontSize: 22, fontWeight: "600" },
+    actionTitle: { ...typography.body, fontFamily: fontFamilies.semibold },
+    actionDescription: { ...typography.caption, lineHeight: 17 },
     buttonDisabled: { opacity: 0.5 },
-    result: { fontSize: 14, lineHeight: 20 },
+    result: { ...typography.bodySmall, lineHeight: 20 },
   });

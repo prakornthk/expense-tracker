@@ -1,44 +1,32 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
 
-import { getAuroraGradient, getAuroraPalette, type AuroraMode, type AuroraPalette } from "./palette";
+import { getPalette, type Palette, type ThemeMode } from "./palette";
 
-interface AuroraTheme {
-  mode: AuroraMode;
-  palette: AuroraPalette;
-  gradient: ReturnType<typeof getAuroraGradient>;
+interface AppTheme {
+  mode: ThemeMode;
+  palette: Palette;
 }
 
-const AuroraThemeContext = createContext<AuroraTheme | null>(null);
+const AppThemeContext = createContext<AppTheme | null>(null);
 
 /**
- * dark เป็น default (มติ ATLA-620 มติ 1 — โหมดมืดเป็นพระเอก) และตาม system light/dark
- * useColorScheme คืน null ตอนยังอ่านค่าระบบไม่ได้ → ใช้ dark ระหว่างนั้น
+ * light เป็นหลัก (มติ ATLA-639 — light-first) และตาม system light/dark
+ * useColorScheme คืน null ตอนยังอ่านค่าระบบไม่ได้ → ใช้ light ระหว่างนั้น
  */
-export function AuroraThemeProvider({ children }: { children: ReactNode }) {
+export function AppThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [mode, setMode] = useState<AuroraMode>("dark");
+  const mode: ThemeMode = systemScheme === "dark" ? "dark" : "light";
 
-  useEffect(() => {
-    setMode(systemScheme === "light" ? "light" : "dark");
-  }, [systemScheme]);
+  const value = useMemo<AppTheme>(() => ({ mode, palette: getPalette(mode) }), [mode]);
 
-  const value = useMemo<AuroraTheme>(
-    () => ({
-      mode,
-      palette: getAuroraPalette(mode),
-      gradient: getAuroraGradient(mode),
-    }),
-    [mode],
-  );
-
-  return <AuroraThemeContext.Provider value={value}>{children}</AuroraThemeContext.Provider>;
+  return <AppThemeContext.Provider value={value}>{children}</AppThemeContext.Provider>;
 }
 
-export function useAuroraTheme(): AuroraTheme {
-  const theme = useContext(AuroraThemeContext);
+export function useAppTheme(): AppTheme {
+  const theme = useContext(AppThemeContext);
   if (!theme) {
-    throw new Error("useAuroraTheme ต้องอยู่ภายใต้ <AuroraThemeProvider>");
+    throw new Error("useAppTheme ต้องอยู่ภายใต้ <AppThemeProvider>");
   }
   return theme;
 }
