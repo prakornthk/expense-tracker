@@ -9,84 +9,70 @@ import {
   Text,
   TextInput,
   View,
-  type TextStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ApiError, formatThb, isLoggedIn, listTransactions, logout, quickEntry, type QuickEntryResult, type TransactionType, type TransactionWithCategory } from "@/lib/api";
-import { enqueueQuickEntry } from "@/lib/offline-queue";
 import { parseQuickEntry } from "@/lib/parser";
-import { useSyncQueue } from "@/lib/use-sync-queue";
+import { getLocalDb } from "@/lib/db-native";
+import { listTransactionsByDate, quickEntry } from "@/lib/store";
+import { formatThb, type QuickEntryResult, type TransactionType } from "@/lib/types";
+import { todayBangkok } from "@/lib/datetime";
 import { refreshWidgetData } from "@/lib/widget-data";
 import { summarizeToday } from "@/lib/today-summary";
 import { AuroraSurface } from "@/components/ui/AuroraSurface";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { ErrorCard } from "@/components/ui/ErrorCard";
-import { OfflineBanner } from "@/components/ui/OfflineBanner";
-import { QuickEntrySkeleton } from "@/components/ui/Skeleton";
 import { SpringCheckmark } from "@/components/ui/SpringCheckmark";
 import { saveSuccessHaptic } from "@/lib/haptics";
 import { auroraSurfaceText } from "@/theme/palette";
 import { useAuroraTheme } from "@/theme/ThemeProvider";
 
 /**
- * จอจดด่วน — พิมพ์ `60 กาแฟ` กด Enter จบบรรทัดเดียว (parity กับเว็บ)
- * จำนวนเงินตรวจเบื้องบ้ด้วย parser ที่ port มา (lib/parser.ts เดิมของเว็บ)
- * ทายหมวด + บันทึกเกิดฝั่ง server ผ่าน POST /api/quick-entry — ข้อมูลชุดเดียวกัน
- * (keyword learning ทำโดย server flow เดิม — แอปไม่ implement ซ้ำ)
- * เน็ตหลุด → เก็บคิว offline (โครงเดียวกับเว็บ ATLA-611) sync เองเมื่อกลับออนไลน์
- * บันทึก/sync สำเร็จ → อัปเดตยอดวันนี้ให้ Home Screen widget ผ่าน App Group
- * Visual polish (ATLA-622): token Aurora, skeleton, checkmark spring, haptic, banner offline
+ * จอจดด่วน — พิมพ์ `60 กาแฟ` กด Enter จบบรรทัดเดียว (parity กับเว็บเดิม)
+ * local-first (ADR-0002): ทายหมวดจากตารางเรียนรู้ใน SQLite บนเครื่อง บันทึกลงเครื่องทันที
+ * ไม่มีบัญชี/ล็อกอิน/เน็ต — ใช้ได้ตั้งแต่ launch แรก (AC1.2)
+ * บันทึกสำเร็จ → อัปเดตยอดวันนี้ให้ Home Screen widget ผ่าน App Group (แหล่งเดียวกับแอป)
+ * Visual polish (ATLA-622): token Aurora, skeleton, checkmark spring, haptic
  */
 export default function QuickEntryScreen() {
   const { palette } = useAuroraTheme();
   const styles = makeStyles(palette);
-  const [checking, setChecking] = useState(true);
   const [text, setText] = useState("");
   const [type, setType] = useState<TransactionType>("expense");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<QuickEntryResult | null>(null);
-  const [offlineSaved, setOfflineSaved] = useState(false);
   const [today, setToday] = useState<{ income: number; expense: number } | null>(null);
-
-  const afterDataChanged = useCallback(() => {
-    void refreshWidgetData();
-    void loadToday();
-  }, []);
 
   const loadToday = useCallback(async () => {
     try {
-      const txs: TransactionWithCategory[] = await listTransactions();
-      const summary = summarizeToday(txs);
+      const db = await getLocalDb();
+      const summary = summarizeToday(await listTransactionsByDate(db, todayBangkok()));
       setToday({ income: summary.incomeSatang / 100, expense: summary.expenseSatang / 100 });
     } catch {
-      // ยอดวันนี้เป็นข้อมูลเสริม — โหลดไม่ได้ไม่กระทบ flow จดด่วน รอบหน้าหลังบันทึกถัดไปจะลองใหม่
+      // ยอดวันนี้เป็นข้อมูลเสริม — โหลดไม่ได้ไม่กระทบ flow จดด่วน รอบหลังบันทึกถัดไปจะลองใหม่
     }
   }, []);
 
-  const { pendingCount, syncing, refreshPending } = useSyncQueue(afterDataChanged);
-
   useEffect(() => {
     let cancelled = false;
-    isLoggedIn().then((loggedIn) => {
-      if (cancelled) return;
-      if (loggedIn) {
-        setChecking(false);
-        afterDataChanged();
-      } else {
-        router.replace("/login");
-      }
-    });
+    getLocalDb()
+      .then(() => {
+        if (!cancelled) void loadToday();
+      })
+      .catch(() => {
+        if (!cancelled) void loadToday();
+      });
+    void refreshWidgetData();
     return () => {
       cancelled = true;
     };
-  }, [afterDataChanged]);
+  }, [loadToday]);
 
   const submit = useCallback(async () => {
     const value = text.trim();
     if (!value || busy) return;
-    // ตรวจเบื้องต้นฝั่งแอปด้วย parser ตัวเดียวกับเว็บ — ไม่มีตัวเลขไม่ต้องเสีย round-trip
+    // ตรวจเบื้องบ้ด้วย parser ตัวเดิม — ไม่มีตัวเลขไม่ต้องเสียรอบบันทึก
     const parsed = parseQuickEntry(value, []);
     if (parsed.amountSatang === null) {
       setError("ไม่พบจำนวนเงิน — พิมพ์จำนวนนำหน้า เช่น 60 กาแฟ");
@@ -94,51 +80,20 @@ export default function QuickEntryScreen() {
     }
     setBusy(true);
     setError(null);
-    setOfflineSaved(false);
     try {
-      const result = await quickEntry(value, type);
+      const db = await getLocalDb();
+      const result = await quickEntry(db, value, type);
       setSaved(result);
       setText("");
       saveSuccessHaptic();
-      afterDataChanged();
+      void refreshWidgetData();
+      void loadToday();
     } catch (err) {
-      // session หมดอายุ/ไม่ถูกต้อง → กลับจอ login (AC5.2: 401/403 ทุกกรณี)
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        router.replace("/login");
-        return;
-      }
-      if (err instanceof ApiError) {
-        // server ปฏิเสธชัดเจน (4xx/5xx) — ไม่จด offline ทับ เพราะ server อาจเดาหมวดไม่ได้จริง
-        setError(err.message);
-        setBusy(false);
-        return;
-      }
-      // ไม่มีการตอบกลับ = ปัญหาเครือข่าย → เก็บคิว offline ส่งเองเมื่อกลับออนไลน์
-      await enqueueQuickEntry(value, type);
-      setSaved(null);
-      setText("");
-      setOfflineSaved(true);
-      await refreshPending();
+      setError(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
     } finally {
       setBusy(false);
     }
-  }, [text, busy, type, afterDataChanged, refreshPending]);
-
-  const doLogout = useCallback(async () => {
-    await logout();
-    router.replace("/login");
-  }, []);
-
-  if (checking) {
-    // ช่วง checking session เดิมเป็น ActivityIndicator เต็มจอ → skeleton ของจอนี้ (AC3.3)
-    return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-        <QuickEntrySkeleton />
-      </SafeAreaView>
-    );
-  }
-
-  const bannerStatus = syncing ? "syncing" : pendingCount > 0 ? "offline" : null;
+  }, [text, busy, type, loadToday]);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
@@ -152,13 +107,11 @@ export default function QuickEntryScreen() {
             <Pressable onPress={() => router.push("/list")} hitSlop={8}>
               <Text style={[styles.link, { color: palette.primary }]}>รายการ</Text>
             </Pressable>
-            <Pressable onPress={() => void doLogout()} hitSlop={8}>
-              <Text style={[styles.link, { color: palette.primary }]}>ออกจากระบบ</Text>
+            <Pressable onPress={() => router.push("/data")} hitSlop={8}>
+              <Text style={[styles.link, { color: palette.primary }]}>ข้อมูล</Text>
             </Pressable>
           </View>
         </View>
-
-        <OfflineBanner status={bannerStatus} />
 
         <View style={styles.typeRow}>
           {(["expense", "income"] as const).map((value) => {
@@ -199,7 +152,6 @@ export default function QuickEntryScreen() {
             setText(value);
             setError(null);
             setSaved(null);
-            setOfflineSaved(false);
           }}
           onSubmitEditing={() => void submit()}
           returnKeyType="done"
@@ -207,11 +159,6 @@ export default function QuickEntryScreen() {
         />
 
         {error ? <ErrorCard message={error} /> : null}
-        {offlineSaved ? (
-          <Text style={[styles.offline, { color: palette.expense }]}>
-            จดไว้ในเครื่องแล้ว — จะส่งขึ้นเองเมื่อกลับออนไลน์
-          </Text>
-        ) : null}
         {saved ? (
           <View style={styles.savedRow}>
             <SpringCheckmark visible={saved !== null} />
@@ -243,7 +190,7 @@ export default function QuickEntryScreen() {
         <TodaySummaryRow today={today} />
 
         <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-          บันทึกแล้วจะขึ้นบนเว็บ money.quantumatr.com ทันที (ข้อมูลชุดเดียวกัน)
+          ข้อมูลเก็บในเครื่องของคุณ ใช้ได้แม้ไม่มีอินเทอร์เน็ต — สำรอง/ย้ายเครื่องได้ที่หน้า ข้อมูล
         </Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -252,7 +199,7 @@ export default function QuickEntryScreen() {
 
 /**
  * ยอดวันนี้บนจอหลัก (AC1.2 hero aurora + AC4.3 ตัวเลขนับแบบ animate)
- * ข้อมูลจาก summarizeToday (lib ของ ATLA-619 อ่านอย่างเดียว) — รายรับเขียว รายจ่ายแดง-ส้ม (AC1.5)
+ * ข้อมูลจาก SQLite บนเครื่อง — รายรับเขียว รายจ่ายแดง-ส้ม
  */
 function TodaySummaryRow({ today }: { today: { income: number; expense: number } | null }) {
   const { palette } = useAuroraTheme();
@@ -326,7 +273,6 @@ const makeStyles = (palette: ReturnType<typeof useAuroraTheme>["palette"]) =>
       paddingVertical: 14,
       fontSize: 18,
     },
-    offline: { fontSize: 14, fontWeight: "600" },
     savedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     savedText: { fontSize: 14, fontWeight: "600", flexShrink: 1 },
     button: {

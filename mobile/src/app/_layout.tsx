@@ -63,8 +63,8 @@ export default function Layout() {
         <SplashController onboardingChecked={onboardingChecked} />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="login" />
           <Stack.Screen name="list" />
+          <Stack.Screen name="data" />
           <Stack.Screen name="onboarding" />
         </Stack>
       </AuroraThemeProvider>

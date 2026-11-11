@@ -15,20 +15,20 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { getLocalDb } from "@/lib/db-native";
 import {
-  ApiError,
   deleteTransaction,
-  formatThb,
-  isLoggedIn,
   listCategories,
   listTransactions,
-  logout,
   updateTransaction,
-  type Category,
+} from "@/lib/store";
+import {
+  formatThb,
   type TransactionType,
   type TransactionUpdateInput,
   type TransactionWithCategory,
-} from "@/lib/api";
+  type Category,
+} from "@/lib/types";
 import { todayBangkok } from "@/lib/datetime";
 import { selectRecentTransactions } from "@/lib/recent";
 import { parseAmountBahtToSatang } from "@/lib/today-summary";
@@ -43,8 +43,8 @@ import { useAuroraTheme } from "@/theme/ThemeProvider";
 
 /**
  * รายการด่วน (AC4.1/AC4.2) — ดูรายการล่าสุด (ค่าเริ่ม: รายการวันนี้ + ย้อนหลัง N รายการ)
- * แก้ (จำนวน/หมวด/โน้ต) และลบผ่าน API เดิม — ผลสะท้อนบนเว็บทันที (ข้อมูลชุดเดียวกัน)
- * keyword learning เกิดฝั่ง server ตาม flow เดิม (PATCH /api/transactions/[id])
+ * แก้ (จำนวน/หมวด/โน้ต) และลบ — ทุกอย่างเกิดบน SQLite บนเครื่อง ใช้ได้ offline
+ * แก้หมวด → เรียนรู้ keyword บนเครื่อง (flow เดิมของ PATCH — AC3.2)
  * Visual polish (ATLA-622): token Aurora, skeleton, EmptyState, ErrorCard, haptic (AC4.1)
  */
 const INITIAL_VISIBLE_LIMIT = 20;
@@ -58,45 +58,29 @@ export default function TransactionListScreen() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<TransactionWithCategory | null>(null);
 
-  const handleAuthError = useCallback((err: unknown) => {
-    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-      router.replace("/login");
-      return true;
-    }
-    return false;
-  }, []);
-
   const reload = useCallback(async () => {
     try {
-      const [txs, cats] = await Promise.all([listTransactions(), listCategories()]);
+      const db = await getLocalDb();
+      const [txs, cats] = await Promise.all([listTransactions(db), listCategories(db)]);
       setTransactions(txs);
       setCategories(cats);
       setError(null);
     } catch (err) {
-      if (!handleAuthError(err)) {
-        setError(err instanceof Error ? err.message : "ดึงรายการไม่สำเร็จ");
-      }
+      setError(err instanceof Error ? err.message : "ดึงรายการไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [handleAuthError]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    isLoggedIn().then((loggedIn) => {
-      if (cancelled) return;
-      if (loggedIn) void reload();
-      else router.replace("/login");
+    void getLocalDb().then(() => {
+      if (!cancelled) void reload();
     });
     return () => {
       cancelled = true;
     };
   }, [reload]);
-
-  const doLogout = useCallback(async () => {
-    await logout();
-    router.replace("/login");
-  }, []);
 
   if (loading) {
     // โหลดครั้งแรก → skeleton รูปร่างจอรายการ (AC3.3) แทน ActivityIndicator เต็มจอ
@@ -132,8 +116,8 @@ export default function TransactionListScreen() {
           <Text style={[styles.link, { color: palette.primary }]}>ย้อนกลับ</Text>
         </Pressable>
         <Text style={[styles.title, { color: palette.foreground }]}>รายการด่วน</Text>
-        <Pressable onPress={() => void doLogout()} hitSlop={8}>
-          <Text style={[styles.link, { color: palette.primary }]}>ออกจากระบบ</Text>
+        <Pressable onPress={() => router.push("/data")} hitSlop={8}>
+          <Text style={[styles.link, { color: palette.primary }]}>ข้อมูล</Text>
         </Pressable>
       </View>
 
@@ -187,7 +171,6 @@ export default function TransactionListScreen() {
           await reload();
           await refreshWidgetData();
         }}
-        onAuthError={handleAuthError}
       />
     </SafeAreaView>
   );
@@ -204,10 +187,9 @@ interface EditModalProps {
   categories: Category[];
   onClose: () => void;
   onSaved: () => Promise<void>;
-  onAuthError: (err: unknown) => boolean;
 }
 
-function EditTransactionModal({ transaction, categories, onClose, onSaved, onAuthError }: EditModalProps) {
+function EditTransactionModal({ transaction, categories, onClose, onSaved }: EditModalProps) {
   const { palette } = useAuroraTheme();
   const styles = makeStyles(palette);
   const [amountBaht, setAmountBaht] = useState("");
@@ -238,7 +220,7 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
     setBusy(true);
     setError(null);
     try {
-      // payload เต็มตาม flow แก้รายการของเว็บ — server เรียนรู้ keyword จากโน้ต+หมวดให้เอง
+      // payload เต็มตาม flow แก้รายการเดิม — แก้หมวดแล้วแอปเรียนรู้ keyword บนเครื่องให้เอง
       const input: TransactionUpdateInput = {
         amount,
         type,
@@ -246,13 +228,11 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
         date: transaction.date,
         note: note.trim() || null,
       };
-      await updateTransaction(transaction.id, input);
+      await updateTransaction(await getLocalDb(), transaction.id, input);
       saveSuccessHaptic();
       await onSaved();
     } catch (err) {
-      if (!onAuthError(err)) {
-        setError(err instanceof Error ? err.message : "แก้ไขรายการไม่สำเร็จ");
-      }
+      setError(err instanceof Error ? err.message : "แก้ไขรายการไม่สำเร็จ");
     } finally {
       setBusy(false);
     }
@@ -260,7 +240,7 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
 
   const confirmDelete = () => {
     if (!transaction || busy) return;
-    Alert.alert("ลบรายการ", "ลบรายการนี้ถาวรบนเว็บด้วย — ลบเลย?", [
+    Alert.alert("ลบรายการ", "ลบรายการนี้ถาวรจากเครื่อง — ลบเลย?", [
       { text: "ยกเลิก", style: "cancel" },
       {
         text: "ลบ",
@@ -269,13 +249,11 @@ function EditTransactionModal({ transaction, categories, onClose, onSaved, onAut
           void (async () => {
             setBusy(true);
             try {
-              await deleteTransaction(transaction.id);
+              await deleteTransaction(await getLocalDb(), transaction.id);
               deleteItemHaptic();
               await onSaved();
             } catch (err) {
-              if (!onAuthError(err)) {
-                setError(err instanceof Error ? err.message : "ลบรายการไม่สำเร็จ");
-              }
+              setError(err instanceof Error ? err.message : "ลบรายการไม่สำเร็จ");
             } finally {
               setBusy(false);
             }
