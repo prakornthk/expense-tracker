@@ -37,7 +37,7 @@ import {
 } from "@/lib/types";
 import { todayBangkok } from "@/lib/datetime";
 import { selectRecentTransactions } from "@/lib/recent";
-import { parseAmountBahtToSatang } from "@/lib/today-summary";
+import { parseAmountBahtToSatang, summarizeToday } from "@/lib/today-summary";
 import { refreshWidgetData } from "@/lib/widget-data";
 import { deleteItemHaptic, saveSuccessHaptic } from "@/lib/haptics";
 import { ErrorCard } from "@/components/ui/ErrorCard";
@@ -78,15 +78,8 @@ export default function TransactionListScreen() {
       setTransactions(txs);
       setCategories(cats);
       setError(null);
-      const today = todayBangkok();
-      const dayRows = txs.filter((tx) => tx.date === today);
-      let incomeSatang = 0;
-      let expenseSatang = 0;
-      for (const row of dayRows) {
-        if (row.type === "income") incomeSatang += row.amount;
-        else expenseSatang += row.amount;
-      }
-      setTodayTotals({ incomeSatang, expenseSatang });
+      // ยอดวันนี้ — นิยามเดียวกับจอหลัก/widget ผ่าน summarizeToday (อย่าคำนวณซ้ำเอง)
+      setTodayTotals(summarizeToday(txs, todayBangkok()));
     } catch (err) {
       setError(err instanceof Error ? err.message : "ดึงรายการไม่สำเร็จ");
     } finally {
@@ -494,12 +487,12 @@ const makeStyles = (palette: Palette) =>
     skeletonRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingVertical: 10,
+      gap: spacing.row,
+      paddingVertical: spacing.row,
     },
     skeletonRowMain: { flex: 1, gap: 6 },
     listContent: {
-      paddingBottom: 48,
+      paddingBottom: spacing.listEnd,
     },
     groupLabel: {
       ...typography.caption,
@@ -519,13 +512,13 @@ const makeStyles = (palette: Palette) =>
       borderTopColor: palette.border,
     },
     rowPressed: { backgroundColor: palette.secondary },
-    rowMain: { flex: 1, gap: 2 },
+    rowMain: { flex: 1, gap: spacing.labelGap },
     rowTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     rowTitle: { ...typography.body, fontFamily: fontFamilies.medium, flexShrink: 1 },
     chip: {
       borderRadius: radius.pill,
       paddingHorizontal: 8,
-      paddingVertical: 2,
+      paddingVertical: spacing.labelGap,
     },
     chipText: { ...typography.micro, fontFamily: fontFamilies.medium },
     rowSub: { ...typography.caption },
@@ -541,7 +534,7 @@ const makeStyles = (palette: Palette) =>
     label: { ...typography.body, fontFamily: fontFamilies.semibold },
     categoryWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     categoryChip: {
-      paddingHorizontal: 14,
+      paddingHorizontal: spacing.gutter,
       paddingVertical: 8,
       borderRadius: radius.pill,
       borderWidth: 1,

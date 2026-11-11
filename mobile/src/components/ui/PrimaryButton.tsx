@@ -1,8 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { useAppTheme } from "@/theme/ThemeProvider";
-import { radius, type Palette } from "@/theme/palette";
-import { fontFamilies } from "@/theme/typography";
+import { radius, spacing, type Palette } from "@/theme/palette";
+import { fontFamilies, typography } from "@/theme/typography";
 
 interface PrimaryButtonProps {
   label: string;
@@ -16,8 +16,8 @@ interface PrimaryButtonProps {
  * ปุ่มหลัก E1 — พื้น accent + ตัวอักษร accent-fg, เงานุ่มสั้น (จอละไม่เกิน 2 ชิ้น E1)
  */
 export function PrimaryButton({ label, onPress, disabled = false, busy = false, style }: PrimaryButtonProps) {
-  const { palette, mode } = useAppTheme();
-  const styles = makeStyles(palette, mode);
+  const { palette } = useAppTheme();
+  const styles = makeStyles(palette);
   const inactive = disabled || busy;
 
   return (
@@ -37,7 +37,7 @@ export function PrimaryButton({ label, onPress, disabled = false, busy = false, 
   );
 }
 
-const makeStyles = (palette: Palette, mode: "light" | "dark") =>
+const makeStyles = (palette: Palette) =>
   StyleSheet.create({
     button: {
       backgroundColor: palette.primary,
@@ -45,19 +45,15 @@ const makeStyles = (palette: Palette, mode: "light" | "dark") =>
       height: 52,
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 24,
-      shadowColor: mode === "light" ? palette.shadowColor ?? palette.foreground : "transparent",
-      shadowOpacity: mode === "light" ? 0.05 : 0,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 4 },
-      elevation: 1,
+      paddingHorizontal: spacing.gutter,
+      boxShadow: palette.cardShadow ?? undefined,
       opacity: 1,
     },
     pressed: {
       opacity: 0.9,
     },
     label: {
-      fontSize: 16,
+      ...typography.body,
       fontFamily: fontFamilies.semibold,
       color: palette.primaryForeground,
     },

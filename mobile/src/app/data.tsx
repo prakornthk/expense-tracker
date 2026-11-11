@@ -176,7 +176,7 @@ function PressableIcon({
 }) {
   const { palette } = useAppTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.labelGap }}>
       <Icon size={20} color={palette.foreground} strokeWidth={1.75} />
       <Text style={{ color: palette.foreground, fontSize: typography.bodySmall.fontSize, fontFamily: fontFamilies.medium }}>
         {label}
@@ -234,14 +234,15 @@ function ActionCard({ styles, icon: Icon, title, description, busy, disabled, on
 const makeStyles = (palette: Palette) =>
   StyleSheet.create({
     safeArea: { flex: 1 },
-    container: { padding: spacing.gutter, gap: spacing.section, paddingBottom: 48 },
+    container: { padding: spacing.gutter, gap: spacing.section, paddingBottom: spacing.listEnd },
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       marginBottom: 4,
     },
-    headerSpacer: { width: 50 },
+    // แผลสมดุลให้ title กึ่งกลางเทียบปุ่มย้อนกลับฝั่งซ้าย — ใช้ค่า 48 จากชุด spacing
+    headerSpacer: { width: spacing.listEnd },
     title: { ...typography.title },
     statsCard: {
       padding: spacing.gutter,
@@ -269,9 +270,9 @@ const makeStyles = (palette: Palette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    actionTextWrap: { flex: 1, gap: 2 },
+    actionTextWrap: { flex: 1, gap: spacing.labelGap },
     actionTitle: { ...typography.body, fontFamily: fontFamilies.semibold },
-    actionDescription: { ...typography.caption, lineHeight: 17 },
+    actionDescription: { ...typography.caption },
     buttonDisabled: { opacity: 0.5 },
-    result: { ...typography.bodySmall, lineHeight: 20 },
+    result: { ...typography.bodySmall },
   });

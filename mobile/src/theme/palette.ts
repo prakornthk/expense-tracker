@@ -38,6 +38,8 @@ export interface Palette {
   secondary: string;
   /** เงาการ์ด E1 — dark ไม่ใช้เงา (เส้น border ทำหน้าที่แทน) */
   shadowColor: string | null;
+  /** เงาการ์ด E1 สองเลเยอร์ตามมติ: `0 1px 2px` + `0 4px 16px` @5% — dark ไม่มีเงา */
+  cardShadow: string | null;
   /** highlight ของ skeleton shimmer */
   shimmerHighlight: string;
   /** สีตัวอักษรบนพื้น accent (ชื่อเดิมที่ component อ้างถึง) */
@@ -60,6 +62,7 @@ export const paletteLight: Palette = {
   ring: "rgba(5, 150, 105, 0.28)",
   secondary: "#eceeef",
   shadowColor: "#111827",
+  cardShadow: "0 1px 2px 0 rgba(17, 24, 39, 0.05), 0 4px 16px 0 rgba(17, 24, 39, 0.05)",
   shimmerHighlight: "rgba(255, 255, 255, 0.55)",
   onAccent: "#ffffff",
 };
@@ -80,6 +83,7 @@ export const paletteDark: Palette = {
   ring: "rgba(52, 211, 153, 0.38)",
   secondary: "#232326",
   shadowColor: null,
+  cardShadow: null,
   shimmerHighlight: "rgba(255, 255, 255, 0.07)",
   onAccent: "#022c22",
 };
@@ -113,4 +117,6 @@ export const spacing = {
   cardInner: 14,
   labelGap: 4,
   row: 12,
+  /** พื้นที่ท้าย scroll ให้เนื้อหาไม่ชนขอบล่าง — ค่าเดียวทุกจอ (ตาม AC4 ห้ามซ้ำ literal) */
+  listEnd: 48,
 } as const;

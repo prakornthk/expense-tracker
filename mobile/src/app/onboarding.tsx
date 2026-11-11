@@ -130,7 +130,7 @@ const makeStyles = (palette: Palette) =>
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.section,
-      paddingHorizontal: 32,
+      paddingHorizontal: spacing.gutter,
     },
     iconRing: {
       width: 96,
@@ -141,8 +141,6 @@ const makeStyles = (palette: Palette) =>
     },
     title: {
       ...typography.title,
-      fontSize: 22,
-      lineHeight: 30,
       textAlign: "center",
     },
     description: {
@@ -152,7 +150,7 @@ const makeStyles = (palette: Palette) =>
     footer: {
       paddingHorizontal: spacing.gutter,
       paddingBottom: Platform.OS === "ios" ? 8 : 16,
-      gap: 20,
+      gap: spacing.section,
     },
     dots: {
       flexDirection: "row",

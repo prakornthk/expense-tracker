@@ -64,7 +64,7 @@ const makeStyles = (palette: Palette) =>
   StyleSheet.create({
     hero: {
       alignItems: "center",
-      paddingVertical: 20,
+      paddingVertical: spacing.section,
       paddingHorizontal: spacing.gutter,
       gap: spacing.labelGap,
     },

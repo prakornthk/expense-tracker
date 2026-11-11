@@ -20,6 +20,7 @@ const officialLight = {
   primaryForeground: "#ffffff",
   accentSoft: "#d1fae5",
   income: "#059669",
+  cardShadow: "0 1px 2px 0 rgba(17, 24, 39, 0.05), 0 4px 16px 0 rgba(17, 24, 39, 0.05)",
 } as const;
 
 const officialDark = {
@@ -33,6 +34,7 @@ const officialDark = {
   primaryForeground: "#022c22",
   accentSoft: "rgba(52, 211, 153, 0.14)",
   income: "#34d399",
+  cardShadow: null,
 } as const;
 
 describe("palette — ตัวแปร B bright + emerald ตรงตาราง hex อ้างอิงทางการ (ATLA-639)", () => {
@@ -51,6 +53,13 @@ describe("palette — ตัวแปร B bright + emerald ตรงตาร�
   it("focus ring = accent ทึบ 28% (light) / 38% (dark)", () => {
     expect(paletteLight.ring).toBe("rgba(5, 150, 105, 0.28)");
     expect(paletteDark.ring).toBe("rgba(52, 211, 153, 0.38)");
+  });
+
+  it("เงาการ์ด E1 = สองเลเยอร์ 0 1px 2px + 0 4px 16px @5% (light), dark ไม่มีเงา", () => {
+    expect(paletteLight.cardShadow).toBe(
+      "0 1px 2px 0 rgba(17, 24, 39, 0.05), 0 4px 16px 0 rgba(17, 24, 39, 0.05)",
+    );
+    expect(paletteDark.cardShadow).toBeNull();
   });
 
   it("getPalette เลือกตามโหมด", () => {

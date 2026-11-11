@@ -22,14 +22,8 @@ interface SurfaceProps {
  */
 export function Surface({ children, style, onPress, disabled, elevated = false, accessibilityLabel }: SurfaceProps) {
   const { palette } = useAppTheme();
-  const shadow = elevated && palette.shadowColor
-    ? {
-        shadowColor: palette.shadowColor,
-        shadowOpacity: 0.05,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 1,
-      }
+  const shadow = elevated && palette.cardShadow
+    ? { boxShadow: palette.cardShadow }
     : null;
 
   const base: ViewStyle = {

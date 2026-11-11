@@ -27,7 +27,7 @@ import { TextField } from "@/components/ui/TextField";
 import { TodaySummaryCard } from "@/components/ui/TodaySummaryCard";
 import { saveSuccessHaptic } from "@/lib/haptics";
 import { radius, spacing, type Palette } from "@/theme/palette";
-import { fontFamilies, typography } from "@/theme/typography";
+import { fontFamilies, tabularNums, typography } from "@/theme/typography";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 /**
@@ -202,7 +202,7 @@ const makeStyles = (palette: Palette) =>
     scroll: {
       padding: spacing.gutter,
       gap: spacing.section,
-      paddingBottom: 48,
+      paddingBottom: spacing.listEnd,
     },
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     title: { ...typography.display, color: palette.foreground },
@@ -230,6 +230,6 @@ const makeStyles = (palette: Palette) =>
       fontFamily: fontFamilies.regular,
     },
     savedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    savedText: { fontSize: typography.bodySmall.fontSize, fontFamily: fontFamilies.semibold, flexShrink: 1 },
+    savedText: { ...typography.bodySmall, fontFamily: fontFamilies.semibold, flexShrink: 1, ...tabularNums },
     hint: { ...typography.caption, textAlign: "center", alignSelf: "center" },
   });

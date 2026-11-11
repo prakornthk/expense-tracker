@@ -131,8 +131,4 @@ const makeStyles = (palette: Palette) =>
       flexDirection: "row",
       gap: 12,
     },
-    footer: {
-      marginTop: "auto",
-      paddingBottom: 16,
-    },
   });

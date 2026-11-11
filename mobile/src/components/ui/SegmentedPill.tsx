@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { radius, type Palette } from "@/theme/palette";
-import { fontFamilies } from "@/theme/typography";
+import { fontFamilies, typography } from "@/theme/typography";
 
 interface SegmentedPillOption<T extends string> {
   value: T;
@@ -68,7 +68,7 @@ const makeStyles = (palette: Palette, mode: "light" | "dark") =>
       elevation: 1,
     },
     label: {
-      fontSize: 14,
+      ...typography.bodySmall,
       fontFamily: fontFamilies.medium,
       color: palette.mutedForeground,
     },

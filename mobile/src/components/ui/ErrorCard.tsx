@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   retryText: {
-    fontSize: 14,
+    ...typography.bodySmall,
     fontFamily: fontFamilies.semibold,
   },
 });
