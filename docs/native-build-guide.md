@@ -181,6 +181,8 @@ Script นี้อยู่ใน `mobile/package.json` ของ repo แล�
 
 > **หมายเหตุ (ATLA-622 Visual polish):** แอปเพิ่ม native module ใหม่ 2 ตัว (`expo-haptics`, `expo-linear-gradient`) — ครั้งแรกหลังอัปเดตนี้ **ต้อง build ใหม่เต็มรอบ** ตามคำสั่งด้านบน (`npm install` แล้ว `npx expo run:ios --device` จะรัน pods ให้เอง) อย่าใช้แอปเก่าในเครื่องแบบ JS reload อย่างเดียว เพราะ module ใหม่จะหายตอนรัน ขั้นตอนอื่นไม่มีอะไรเปลี่ยน
 
+> **หมายเหตุ (ATLA-638 W1 — local-first):** แอปเพิ่ม native module ใหม่อีก 3 ตัว (`expo-sqlite`, `expo-file-system`, `expo-sharing`) และ **ไม่มีหน้าล็อกอินแล้ว** — ข้อมูลทั้งหมดเก็บใน SQLite บนเครื่อง iPhone (สำรอง/ย้ายเครื่องผ่านเมนู "ข้อมูล" ในแอป) ครั้งแรกหลังอัปเดตนี้ต้อง build เต็มรอบเหมือนหมายเหตุด้านบน — แอปใช้ได้ไม่ต้องมีอินเทอร์เน็ต (ประวัติจากเว็บเดิมนำเข้าได้ครั้งเดียวผ่านเมนู "นำเข้าข้อมูลจาก server เก่า (.db)" — ถามไฟล์ backup จาก Mika ได้)
+
 ```bash
 cd <พาธโฟลเดอร์ expense-tracker>/mobile
 npm install
@@ -190,6 +192,15 @@ npx expo run:ios --device
 - ระบบจะถามเลือก **เครื่อง iPhone ของเจ้าของ** — พิมพ์หมายเลขที่ชี้มันแล้วกด Enter
 - ถ้ามันถามเลือก **development team** ครั้งแรกครั้งเดียว — เลือกทีมชื่อตัวเจ้าของ (ที่มีคำว่า *Personal Team*)
 - พอขึ้น `Build Succeeded` แอปจะติดตั้งและเปิดใน iPhone เอง
+
+**Release build (ใช้งานประจำ — ไม่ต้องเสียบสาย/Metro):** คำสั่งข้างบนเป็น build สำหรับพัฒนา (แอปคุยกับ dev server บน Mac ตอนเปิดจาก Xcode ได้) — เมื่อ build สำเร็จแล้วต้องการตัวใช้งานจริงที่ JS bundle ฝังในแอปเลย เปิดจากไอคอนใน Home screen ได้เลยโดยไม่ต้องต่อ Mac หรือใช้ build Release:
+
+```bash
+cd <พาธโฟลเดอร์ expense-tracker>/mobile
+npx expo run:ios --device --configuration Release
+```
+
+(ตัว Release ก็หมดอายุ 7 วันเหมือนกันตามกติกา Apple ID ฟรี — refresh ผ่าน AltStore เหมือนเดิม หัวข้อ 6)
 
 ### 4.3 ถ้า build แล้วติดตั้งไม่ผ่าน / เปิดแอปไม่ได้
 

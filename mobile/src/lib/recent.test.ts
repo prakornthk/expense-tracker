@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { TransactionWithCategory } from "@/lib/api";
+import type { TransactionWithCategory } from "@/lib/types";
 import { selectRecentTransactions } from "@/lib/recent";
 
 const TODAY = "2026-11-10";

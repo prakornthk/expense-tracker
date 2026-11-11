@@ -1,5 +1,5 @@
 import { todayBangkok } from "@/lib/datetime";
-import type { TransactionWithCategory } from "@/lib/api";
+import type { TransactionWithCategory } from "@/lib/types";
 
 /**
  * ยอดวันนี้สำหรับ widget + จอหลัก — นิยามเดียวกับเว็บ:

@@ -11,7 +11,9 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.quantumatr.expensetracker",
       "entitlements": {
-        "com.apple.security.application-groups": ["group.com.quantumatr.expensetracker"]
+        "com.apple.security.application-groups": [
+          "group.com.quantumatr.expensetracker"
+        ]
       }
     },
     "android": {
@@ -50,7 +52,9 @@
           }
         }
       ],
-      "./plugins/with-widget-extension"
+      "./plugins/with-widget-extension",
+      "expo-sqlite",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
