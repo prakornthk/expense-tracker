@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -22,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { TransactionForm, type TransactionFormValues } from "@/components/transaction-form";
 import { displayQueuedQuick, removeFromQueue, QUEUE_SYNCED_EVENT, type QueuedEntry } from "@/lib/offline-queue";
 import { useSyncQueue } from "@/lib/use-sync-queue";
@@ -40,6 +43,9 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<TransactionWithCategory[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const searchParams = useSearchParams();
+  const uncategorizedOnly = searchParams.get("uncategorized") === "1";
   const [editing, setEditing] = useState<TransactionWithCategory | null>(null);
   const [editBusy, setEditBusy] = useState(false);
   const [deleting, setDeleting] = useState<DisplayRow | null>(null);
@@ -78,21 +84,30 @@ export default function TransactionsPage() {
       tx,
       pending: null,
     }));
-    return [...pendingRows, ...serverRows].sort((a, b) => b.tx.date.localeCompare(a.tx.date));
-  }, [pending, transactions, categories]);
+    const allRows = [...pendingRows, ...serverRows].sort((a, b) => b.tx.date.localeCompare(a.tx.date));
+    return uncategorizedOnly ? allRows.filter((row) => row.tx.category_id === null) : allRows;
+  }, [pending, transactions, categories, uncategorizedOnly]);
 
   const refresh = useCallback(async () => {
-    const [txResponse, categoryResponse] = await Promise.all([
-      fetch("/api/transactions"),
-      fetch("/api/categories"),
-    ]);
-    if (txResponse.ok) {
-      setTransactions(await txResponse.json());
-    } else {
+    try {
+      const [txResponse, categoryResponse] = await Promise.all([
+        fetch("/api/transactions"),
+        fetch("/api/categories"),
+      ]);
+      if (txResponse.ok) {
+        setTransactions(await txResponse.json());
+        setLoadError(false);
+      } else {
+        setLoadError(true);
+        toast.error("โหลดรายการไม่สำเร็จ");
+      }
+      if (categoryResponse.ok) {
+        setCategories(await categoryResponse.json());
+      }
+    } catch {
+      // fetch เองพัง (offline/เครือข่าย) — เดิมโยน unhandled rejection แล้วค้าง spinner
+      setLoadError(true);
       toast.error("โหลดรายการไม่สำเร็จ");
-    }
-    if (categoryResponse.ok) {
-      setCategories(await categoryResponse.json());
     }
     setLoading(false);
   }, []);
@@ -204,6 +219,20 @@ export default function TransactionsPage() {
         </div>
       )}
 
+      {uncategorizedOnly && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          <span>
+            กรองเฉพาะรายการที่ยังไม่มีหมวด ({rows.length} รายการ)
+          </span>
+          <Link
+            href="/transactions"
+            className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+          >
+            ล้างตัวกรอง
+          </Link>
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">ทั้งหมด ({rows.length})</CardTitle>
@@ -211,8 +240,23 @@ export default function TransactionsPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-muted-foreground">
+            <div role="status" className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" aria-hidden />
+            </div>
+          ) : loadError ? (
+            <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
+              <CloudOff className="size-8" aria-hidden />
+              <p className="text-sm">โหลดรายการไม่สำเร็จ — ลองอีกครั้ง</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setLoading(true);
+                  void refresh();
+                }}
+              >
+                ลองอีกครั้ง
+              </Button>
             </div>
           ) : rows.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
@@ -253,9 +297,15 @@ export default function TransactionsPage() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           {row.tx.date} •{" "}
-                          {row.tx.category_name ?? "ไม่มีหมวด"}
+                          {row.tx.category_name ? (
+                            <span>{row.tx.category_name}</span>
+                          ) : (
+                            <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+                              ควรจัดหมวด
+                            </Badge>
+                          )}
                         </p>
                       </div>
                       <span

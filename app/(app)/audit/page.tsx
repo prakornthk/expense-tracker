@@ -96,7 +96,7 @@ export default async function AuditPage() {
       <Card>
         <CardContent className="pt-6">
           <Button asChild variant="ghost" size="sm" className="gap-1 text-muted-foreground">
-            <Link href="/transactions">
+            <Link href="/transactions?uncategorized=1">
               ไปจัดหมวดในหน้ารายการ
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>

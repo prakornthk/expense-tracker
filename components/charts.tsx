@@ -122,7 +122,7 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
                 width={barWidth}
                 height={Math.max(incomeH, d.incomeSatang > 0 ? 2 : 0)}
                 rx="2"
-                className="fill-chart-2"
+                className="fill-[var(--income)]"
                 style={{ originY: 1, transformBox: "fill-box" }}
                 {...grow(i)}
               >
@@ -134,7 +134,7 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
                 width={barWidth}
                 height={Math.max(expenseH, d.expenseSatang > 0 ? 2 : 0)}
                 rx="2"
-                className="fill-chart-5"
+                className="fill-[var(--expense)]"
                 style={{ originY: 1, transformBox: "fill-box" }}
                 {...grow(i)}
               >

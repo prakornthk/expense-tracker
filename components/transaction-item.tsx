@@ -52,7 +52,9 @@ export function TransactionItem({
                 {transaction.category_name}
               </Badge>
             ) : (
-              <span>ไม่มีหมวด</span>
+              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+                ควรจัดหมวด
+              </Badge>
             )}
             {showDate ? <span>{transaction.date}</span> : null}
           </div>

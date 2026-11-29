@@ -15,7 +15,7 @@ export default async function AuthenticatedLayout({
     <div className="flex min-h-dvh flex-col">
       <AppNav />
       <QuickEntry />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10 safe-x">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10 safe-x [--safe-x-floor:1rem]">
         {children}
       </main>
       {/* เมนูล่าง + FAB จดด่วน (มือถือ) — desktop ใช้เมนูบนเดิม */}

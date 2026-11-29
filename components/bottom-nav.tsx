@@ -37,7 +37,7 @@ export function BottomNav() {
         aria-label="เมนูล่าง"
         className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="mx-auto grid w-full max-w-2xl grid-cols-3 px-2 pt-1.5 pb-1.5 safe-x">
+        <div className="mx-auto grid w-full max-w-2xl grid-cols-3 px-2 pt-1.5 pb-1.5 safe-x [--safe-x-floor:0.5rem]">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
