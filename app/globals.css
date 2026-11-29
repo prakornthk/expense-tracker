@@ -4,6 +4,24 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * มติเจ้าของ 2026-11-29 (ATLA-811): weight ลดลงหนึ่งระดับทั้งชุด — ปรับจุดเดียวที่นี่
+ * โดย remap utility ของ Tailwind แทนการแกะ class กระจายในไฟล์:
+ * font-bold 700→600, font-semibold 600→500, font-medium 500→400
+ * (อยู่หลัง @import ใน layer เดียวกัน — เอาชนะค่าเดิมด้วยลำดับ source)
+ */
+@layer utilities {
+  .font-bold {
+    font-weight: 600;
+  }
+  .font-semibold {
+    font-weight: 500;
+  }
+  .font-medium {
+    font-weight: 400;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -111,7 +129,7 @@ body {
 /* จำนวนเงิน THB: ฿ จางกว่าตัวเลข — ตัวเลขเป็นพระเอก */
 .amount-symbol {
   color: var(--muted-foreground);
-  font-weight: var(--weight-amount-symbol, 600);
+  font-weight: var(--weight-amount-symbol, 500);
 }
 
 /* hairline เดียวทั้งโปรเจกต์ */
