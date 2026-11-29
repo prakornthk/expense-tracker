@@ -220,7 +220,7 @@ function QuickEntryFields({ entry, autoFocus, idPrefix }: QuickEntryFieldsProps)
   return (
     <>
       <SpringCheckmark show={savedAt > 0} />
-      <form onSubmit={(e) => void submit(e)} className="flex items-center gap-2">
+      <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-center gap-2">
         <div className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5">
           <button
             type="button"
@@ -258,7 +258,7 @@ function QuickEntryFields({ entry, autoFocus, idPrefix }: QuickEntryFieldsProps)
           aria-label="จดรายการบรรทัดเดียว"
           enterKeyHint="send"
           autoFocus={autoFocus}
-          className="h-11 flex-1 text-base"
+          className="h-11 min-w-24 flex-1 text-base"
         />
         <Button type="submit" disabled={busy || !text.trim()} className="h-11 gap-1.5">
           {busy ? (
@@ -314,7 +314,7 @@ export function QuickEntry() {
       aria-label="จดด่วน"
       className="sticky z-10 border-b bg-background/95 backdrop-blur top-[calc(3.5rem+env(safe-area-inset-top))] md:top-14"
     >
-      <div className="mx-auto w-full max-w-2xl px-4 py-3 safe-x">
+      <div className="mx-auto w-full max-w-2xl px-4 py-3 safe-x [--safe-x-floor:1rem]">
         <QuickEntryFields entry={entry} idPrefix="quick-full" />
       </div>
     </section>
@@ -325,7 +325,7 @@ export function QuickEntry() {
 export function QuickEntrySheetContent() {
   const entry = useQuickEntry();
   return (
-    <div className="px-4 pb-2 safe-x">
+    <div className="px-4 pb-2 safe-x [--safe-x-floor:1rem]">
       <QuickEntryFields entry={entry} idPrefix="sheet-full" autoFocus />
     </div>
   );

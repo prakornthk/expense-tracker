@@ -173,7 +173,7 @@ export default async function ReviewPage({
                 </div>
               ) : null}
               <Button asChild variant="ghost" size="sm" className="gap-1 text-muted-foreground">
-                <Link href="/transactions">
+                <Link href="/transactions?uncategorized=1">
                   ไปแก้รายการ
                   <ArrowRight className="size-3.5" aria-hidden />
                 </Link>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Pencil, Plus, Tags, Trash2 } from "lucide-react";
+import { CloudOff, Loader2, Pencil, Plus, Tags, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ const MAX_NAME_LENGTH = 100;
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -43,10 +44,18 @@ export default function CategoriesPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/categories");
-    if (response.ok) {
-      setCategories(await response.json());
-    } else {
+    try {
+      const response = await fetch("/api/categories");
+      if (response.ok) {
+        setCategories(await response.json());
+        setLoadError(false);
+      } else {
+        setLoadError(true);
+        toast.error("โหลดหมวดไม่สำเร็จ");
+      }
+    } catch {
+      // fetch เองพัง (offline/เครือข่าย) — เดิมโยน unhandled rejection แล้วค้าง spinner
+      setLoadError(true);
       toast.error("โหลดหมวดไม่สำเร็จ");
     }
     setLoading(false);
@@ -161,8 +170,23 @@ export default function CategoriesPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-muted-foreground">
+            <div role="status" className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" aria-hidden />
+            </div>
+          ) : loadError ? (
+            <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
+              <CloudOff className="size-8" aria-hidden />
+              <p className="text-sm">โหลดหมวดไม่สำเร็จ — ลองอีกครั้ง</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setLoading(true);
+                  void refresh();
+                }}
+              >
+                ลองอีกครั้ง
+              </Button>
             </div>
           ) : categories.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">

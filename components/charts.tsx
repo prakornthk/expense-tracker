@@ -122,7 +122,7 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
                 width={barWidth}
                 height={Math.max(incomeH, d.incomeSatang > 0 ? 2 : 0)}
                 rx="2"
-                className="fill-chart-2"
+                className="fill-[var(--income)]"
                 style={{ originY: 1, transformBox: "fill-box" }}
                 {...grow(i)}
               >
@@ -134,7 +134,7 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
                 width={barWidth}
                 height={Math.max(expenseH, d.expenseSatang > 0 ? 2 : 0)}
                 rx="2"
-                className="fill-chart-5"
+                className="fill-[var(--expense)]"
                 style={{ originY: 1, transformBox: "fill-box" }}
                 {...grow(i)}
               >
@@ -155,11 +155,11 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
       </svg>
       <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />
+          <span className="size-2.5 rounded-sm bg-[var(--income)]" aria-hidden />
           รับ
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-chart-5" aria-hidden />
+          <span className="size-2.5 rounded-sm bg-[var(--expense)]" aria-hidden />
           จ่าย
         </span>
       </div>

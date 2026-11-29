@@ -175,16 +175,18 @@
   background-color: color-mix(in oklch, var(--expense) 12%, transparent);
 }
 
-/* ===== Safe-area (iPhone Dynamic Island / home indicator) — ใช้คู่กับ viewport-fit=cover ===== */
+/* ===== Safe-area (iPhone Dynamic Island / home indicator) — ใช้คู่กับ viewport-fit=cover =====
+   unlayered CSS ชนะ Tailwind utility ทุกตัว — เลยต้องคง floor ของ padding utility เดิมไว้
+   ผ่าน --safe-*-floor ไม่งั้น env()=0 จะทับ px-4/px-2 ให้เหลือ 0 (ATLA-817 critique) */
 .safe-t {
-  padding-top: env(safe-area-inset-top);
+  padding-top: max(var(--safe-t-floor, 0px), env(safe-area-inset-top));
 }
 .safe-b {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: max(var(--safe-b-floor, 0px), env(safe-area-inset-bottom));
 }
 .safe-x {
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-left: max(var(--safe-x-floor, 0px), env(safe-area-inset-left));
+  padding-right: max(var(--safe-x-floor, 0px), env(safe-area-inset-right));
 }
 
 /* ===== พาเลตต์ตัวอย่าง (ATLA-599 Stage A) — ใช้เฉพาะใน /theme-preview =====
