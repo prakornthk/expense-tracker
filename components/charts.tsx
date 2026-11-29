@@ -155,11 +155,11 @@ export function TrendChart({ data }: { data: MonthSummary[] }) {
       </svg>
       <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />
+          <span className="size-2.5 rounded-sm bg-[var(--income)]" aria-hidden />
           รับ
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-chart-5" aria-hidden />
+          <span className="size-2.5 rounded-sm bg-[var(--expense)]" aria-hidden />
           จ่าย
         </span>
       </div>
