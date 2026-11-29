@@ -8,28 +8,15 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
   --color-income: var(--income);
   --color-expense: var(--expense);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
@@ -50,479 +37,111 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Token ตัวแปร B (bright + emerald) — ค่า hex ตามมติล็อก (ATLA-811 S3, ทางการจาก ATLA-640)
+ * income ใช้ค่าเดียวกับ accent, focus ring = accent ทึบ 28% (light) / 38% (dark)
+ */
 :root {
-  /* ===== พาเลตต์ Aurora (มติเจ้าของ ATLA-601) — ฐานจาก preview, implement ใน ATLA-600 =====
-     ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB (.aurora-surface)
-     สีเชิงความหมายตายตัว: รายรับเขียวโทน tech (--income) / รายจ่ายแดง-ส้ม muted (--expense) */
-  --income: oklch(0.55 0.15 168);
-  --expense: oklch(0.52 0.16 30);
-  --background: oklch(0.98 0.01 280);
-  --foreground: oklch(0.2 0.03 285);
-  --card: oklch(0.995 0.004 280);
-  --card-foreground: oklch(0.2 0.03 285);
-  --popover: oklch(0.995 0.004 280);
-  --popover-foreground: oklch(0.2 0.03 285);
-  --primary: oklch(0.54 0.2 290);
-  --primary-foreground: oklch(0.985 0.005 290);
-  --secondary: oklch(0.945 0.02 275);
-  --secondary-foreground: oklch(0.3 0.05 280);
-  --muted: oklch(0.95 0.015 275);
-  --muted-foreground: oklch(0.5 0.03 282);
-  --accent: oklch(0.93 0.03 275);
-  --accent-foreground: oklch(0.3 0.07 280);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.015 278);
-  --input: oklch(0.9 0.015 278);
-  --ring: oklch(0.6 0.16 285);
-  --chart-1: oklch(0.55 0.2 295);
-  --chart-2: oklch(0.55 0.17 260);
-  --chart-3: oklch(0.6 0.12 220);
-  --chart-4: oklch(0.62 0.11 190);
-  --chart-5: oklch(0.62 0.13 165);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.995 0.004 280);
-  --sidebar-foreground: oklch(0.2 0.03 285);
-  --sidebar-primary: oklch(0.54 0.2 290);
-  --sidebar-primary-foreground: oklch(0.985 0.005 290);
-  --sidebar-accent: oklch(0.93 0.03 275);
-  --sidebar-accent-foreground: oklch(0.3 0.07 280);
-  --sidebar-border: oklch(0.9 0.015 278);
-  --sidebar-ring: oklch(0.6 0.16 285);
+  --background: #f5f6f5;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0ef;
+  --secondary-foreground: #374151;
+  --muted: #eef0ef;
+  --muted-foreground: #6b7280;
+  --accent: #059669;
+  --accent-foreground: #ffffff;
+  --accent-soft: #d1fae5;
+  --income: #059669;
+  --expense: #111827;
+  --destructive: #dc2626;
+  --border: #e4e7e5;
+  --input: #e4e7e5;
+  --ring: rgba(5, 150, 105, 0.28);
+  --radius: 1rem;
 }
 
 .dark {
-  /* Aurora dark — โหมดมืดเป็นพระเอก */
-  --income: oklch(0.68 0.15 168);
-  --expense: oklch(0.64 0.15 28);
-  --background: oklch(0.16 0.03 282);
-  --foreground: oklch(0.95 0.015 280);
-  --card: oklch(0.21 0.035 282);
-  --card-foreground: oklch(0.95 0.015 280);
-  --popover: oklch(0.21 0.035 282);
-  --popover-foreground: oklch(0.95 0.015 280);
-  --primary: oklch(0.7 0.16 290);
-  --primary-foreground: oklch(0.17 0.04 285);
-  --secondary: oklch(0.27 0.04 280);
-  --secondary-foreground: oklch(0.92 0.02 278);
-  --muted: oklch(0.26 0.035 280);
-  --muted-foreground: oklch(0.7 0.03 282);
-  --accent: oklch(0.3 0.05 280);
-  --accent-foreground: oklch(0.93 0.02 278);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.95 0.02 280 / 12%);
-  --input: oklch(0.95 0.02 280 / 16%);
-  --ring: oklch(0.62 0.14 288);
-  --chart-1: oklch(0.68 0.18 295);
-  --chart-2: oklch(0.66 0.15 260);
-  --chart-3: oklch(0.7 0.11 220);
-  --chart-4: oklch(0.7 0.1 190);
-  --chart-5: oklch(0.7 0.12 165);
-  --sidebar: oklch(0.21 0.035 282);
-  --sidebar-foreground: oklch(0.95 0.015 280);
-  --sidebar-primary: oklch(0.7 0.16 290);
-  --sidebar-primary-foreground: oklch(0.17 0.04 285);
-  --sidebar-accent: oklch(0.3 0.05 280);
-  --sidebar-accent-foreground: oklch(0.93 0.02 278);
-  --sidebar-border: oklch(0.95 0.02 280 / 12%);
-  --sidebar-ring: oklch(0.62 0.14 288);
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #18181b;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
+  --primary: #34d399;
+  --primary-foreground: #09090b;
+  --secondary: #232326;
+  --secondary-foreground: #d4d4d8;
+  --muted: #232326;
+  --muted-foreground: #a1a1aa;
+  --accent: #34d399;
+  --accent-foreground: #09090b;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --income: #34d399;
+  --expense: #f4f4f5;
+  --destructive: #f87171;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: rgba(52, 211, 153, 0.38);
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* ตัวเลขจำนวนเงินทุกที่ — tabular-nums (กติกางานช่าง W2) */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* จำนวนเงิน THB: ฿ จางกว่าตัวเลข — ตัวเลขเป็นพระเอก */
+.amount-symbol {
+  color: var(--muted-foreground);
+  font-weight: var(--weight-amount-symbol, 600);
+}
+
+/* hairline เดียวทั้งโปรเจกต์ */
+.hairline {
+  border-color: var(--border);
+}
+
+/* skeleton shimmer (สถานะโหลด — ห้าม spinner เต็มจอ) */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
+  100% {
+    background-position: 200% 0;
   }
 }
 
-/* ===== Aurora surface (แอปจริง) — ไล่เฉด aurora บน hero balance / ปุ่มหลัก / FAB
-   ค่าเดียวกับ [data-palette="aurora"] ของ /theme-preview เพื่อให้ตรงกับที่เจ้าของเลือก ===== */
-.aurora-surface {
-  background-image: linear-gradient(
-    135deg,
-    oklch(0.52 0.18 300),
-    oklch(0.5 0.17 262) 42%,
-    oklch(0.55 0.13 215) 68%,
-    oklch(0.6 0.14 172)
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    var(--secondary) 50%,
+    var(--muted) 75%
   );
-  border-color: transparent;
-  color: oklch(0.98 0.01 200);
-}
-.dark .aurora-surface {
-  background-image: linear-gradient(
-    135deg,
-    oklch(0.42 0.16 300),
-    oklch(0.4 0.15 262) 42%,
-    oklch(0.45 0.11 215) 68%,
-    oklch(0.5 0.12 172)
-  );
-}
-.aurora-surface .text-muted-foreground {
-  color: oklch(0.96 0.02 200 / 0.72);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
 }
 
-/* ไอคอน/พื้นหลังอ่อนของสีเชิงความหมาย (รายรับเขียว / รายจ่ายแดง — ตายตัวทุกโหมด) */
-.income-tint {
-  color: var(--income);
-  background-color: color-mix(in oklch, var(--income) 12%, transparent);
-}
-.expense-tint {
-  color: var(--expense);
-  background-color: color-mix(in oklch, var(--expense) 12%, transparent);
-}
-
-/* ===== Safe-area (iPhone Dynamic Island / home indicator) — ใช้คู่กับ viewport-fit=cover ===== */
-.safe-t {
-  padding-top: env(safe-area-inset-top);
-}
-.safe-b {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.safe-x {
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-}
-
-/* ===== พาเลตต์ตัวอย่าง (ATLA-599 Stage A) — ใช้เฉพาะใน /theme-preview =====
-   กำหนดผ่าน [data-palette] บน wrapper ไม่กระทบ :root/.dark ของแอปจริง
-   สีรายรับเขียว / รายจ่ายแดง ตายตัวทุกพาเลตต์ (--income / --expense) */
-
-[data-theme-scope] {
-  --income: oklch(0.55 0.17 149);
-  --expense: oklch(0.55 0.21 27);
-}
-
-.dark[data-theme-scope] {
-  --income: oklch(0.72 0.17 149);
-  --expense: oklch(0.70 0.19 25);
-}
-
-/* ===== พาเลตต์รอบสอง (ATLA-601) — 4 ทิศทาง "ทันสมัย สายเทค" =====
-   ทุกพาเลตต์มี light/dark (Terminal/Neon เป็น dark-first)
-   สีเชิงความหมายต่อพาเลตต์: รายรับ = เขียวโทน tech ของพาเลตต์นั้น (--income)
-   รายจ่าย = แดง-ส้ม muted (--expense) แยกออกจาก accent ชัดทันที */
-
-/* — 1. Sleek SaaS (สาย Linear/Vercel/Stripe) — เส้นบาง เงานุ่ม accent ม่วงไฟฟ้า — */
-[data-palette="saas"] {
-  --income: oklch(0.55 0.16 152);
-  --expense: oklch(0.55 0.15 32);
-  --background: oklch(0.985 0.004 285);
-  --foreground: oklch(0.16 0.015 285);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0.015 285);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0.015 285);
-  --primary: oklch(0.53 0.23 285);
-  --primary-foreground: oklch(0.985 0.005 285);
-  --secondary: oklch(0.955 0.012 285);
-  --secondary-foreground: oklch(0.28 0.03 285);
-  --muted: oklch(0.958 0.008 285);
-  --muted-foreground: oklch(0.5 0.02 286);
-  --accent: oklch(0.94 0.025 285);
-  --accent-foreground: oklch(0.3 0.06 285);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.915 0.01 285);
-  --input: oklch(0.915 0.01 285);
-  --ring: oklch(0.6 0.19 285);
-  --chart-1: oklch(0.58 0.21 285);
-  --chart-2: oklch(0.5 0.19 290);
-  --chart-3: oklch(0.42 0.15 292);
-  --chart-4: oklch(0.35 0.1 294);
-  --chart-5: oklch(0.28 0.06 296);
-}
-
-.dark[data-palette="saas"] {
-  --income: oklch(0.74 0.16 152);
-  --expense: oklch(0.7 0.14 30);
-  --background: oklch(0.145 0.01 285);
-  --foreground: oklch(0.965 0.008 285);
-  --card: oklch(0.19 0.012 285);
-  --card-foreground: oklch(0.965 0.008 285);
-  --popover: oklch(0.19 0.012 285);
-  --popover-foreground: oklch(0.965 0.008 285);
-  --primary: oklch(0.68 0.2 285);
-  --primary-foreground: oklch(0.16 0.02 285);
-  --secondary: oklch(0.26 0.018 285);
-  --secondary-foreground: oklch(0.93 0.012 285);
-  --muted: oklch(0.26 0.015 285);
-  --muted-foreground: oklch(0.7 0.02 286);
-  --accent: oklch(0.28 0.03 285);
-  --accent-foreground: oklch(0.94 0.015 285);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.96 0.01 285 / 10%);
-  --input: oklch(0.96 0.01 285 / 14%);
-  --ring: oklch(0.62 0.16 285);
-  --chart-1: oklch(0.7 0.19 285);
-  --chart-2: oklch(0.62 0.17 288);
-  --chart-3: oklch(0.52 0.13 290);
-  --chart-4: oklch(0.42 0.09 292);
-  --chart-5: oklch(0.32 0.05 294);
-}
-
-/* — 2. Terminal/Dev — ดำสนิท + amber accent + ฟอนต์ mono (dark-first) — */
-[data-palette="terminal"] {
-  --income: oklch(0.5 0.15 150);
-  --expense: oklch(0.5 0.14 33);
-  --background: oklch(0.98 0.005 110);
-  --foreground: oklch(0.22 0.02 130);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 130);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 130);
-  --primary: oklch(0.6 0.13 80);
-  --primary-foreground: oklch(0.99 0.005 85);
-  --secondary: oklch(0.95 0.015 100);
-  --secondary-foreground: oklch(0.3 0.03 95);
-  --muted: oklch(0.95 0.012 100);
-  --muted-foreground: oklch(0.48 0.025 100);
-  --accent: oklch(0.93 0.03 100);
-  --accent-foreground: oklch(0.32 0.05 95);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.88 0.015 110);
-  --input: oklch(0.88 0.015 110);
-  --ring: oklch(0.62 0.11 80);
-  --chart-1: oklch(0.7 0.13 82);
-  --chart-2: oklch(0.6 0.11 88);
-  --chart-3: oklch(0.5 0.09 92);
-  --chart-4: oklch(0.4 0.07 96);
-  --chart-5: oklch(0.3 0.05 100);
-}
-
-.dark[data-palette="terminal"] {
-  --income: oklch(0.78 0.17 150);
-  --expense: oklch(0.68 0.14 35);
-  --background: oklch(0.04 0 0);
-  --foreground: oklch(0.87 0.02 140);
-  --card: oklch(0.09 0.01 140);
-  --card-foreground: oklch(0.87 0.02 140);
-  --popover: oklch(0.09 0.01 140);
-  --popover-foreground: oklch(0.87 0.02 140);
-  --primary: oklch(0.78 0.15 85);
-  --primary-foreground: oklch(0.15 0.03 80);
-  --secondary: oklch(0.16 0.015 140);
-  --secondary-foreground: oklch(0.8 0.02 140);
-  --muted: oklch(0.14 0.012 140);
-  --muted-foreground: oklch(0.62 0.02 140);
-  --accent: oklch(0.18 0.02 140);
-  --accent-foreground: oklch(0.85 0.03 100);
-  --destructive: oklch(0.66 0.18 30);
-  --border: oklch(0.85 0.02 140 / 14%);
-  --input: oklch(0.85 0.02 140 / 18%);
-  --ring: oklch(0.7 0.13 85);
-  --chart-1: oklch(0.8 0.14 85);
-  --chart-2: oklch(0.72 0.13 90);
-  --chart-3: oklch(0.6 0.1 95);
-  --chart-4: oklch(0.48 0.08 100);
-  --chart-5: oklch(0.36 0.05 105);
-}
-
-/* — 3. Aurora/Gradient — ไล่เฉดม่วง-น้ำเงิน-เขียวบน hero/ปุ่ม/FAB —
-      (Aurora Neon ใช้ token ร่วมกับ Aurora — ต่างกันที่เอฟเฟกต์ glow) — */
-[data-palette="aurora"],
-[data-palette="aurora-neon"] {
-  --income: oklch(0.55 0.15 168);
-  --expense: oklch(0.52 0.16 30);
-  --background: oklch(0.98 0.01 280);
-  --foreground: oklch(0.2 0.03 285);
-  --card: oklch(0.995 0.004 280);
-  --card-foreground: oklch(0.2 0.03 285);
-  --popover: oklch(0.995 0.004 280);
-  --popover-foreground: oklch(0.2 0.03 285);
-  --primary: oklch(0.54 0.2 290);
-  --primary-foreground: oklch(0.985 0.005 290);
-  --secondary: oklch(0.945 0.02 275);
-  --secondary-foreground: oklch(0.3 0.05 280);
-  --muted: oklch(0.95 0.015 275);
-  --muted-foreground: oklch(0.5 0.03 282);
-  --accent: oklch(0.93 0.03 275);
-  --accent-foreground: oklch(0.3 0.07 280);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.015 278);
-  --input: oklch(0.9 0.015 278);
-  --ring: oklch(0.6 0.16 285);
-  --chart-1: oklch(0.55 0.2 295);
-  --chart-2: oklch(0.55 0.17 260);
-  --chart-3: oklch(0.6 0.12 220);
-  --chart-4: oklch(0.62 0.11 190);
-  --chart-5: oklch(0.62 0.13 165);
-}
-
-.dark[data-palette="aurora"],
-.dark[data-palette="aurora-neon"] {
-  --income: oklch(0.68 0.15 168);
-  --expense: oklch(0.64 0.15 28);
-  --background: oklch(0.16 0.03 282);
-  --foreground: oklch(0.95 0.015 280);
-  --card: oklch(0.21 0.035 282);
-  --card-foreground: oklch(0.95 0.015 280);
-  --popover: oklch(0.21 0.035 282);
-  --popover-foreground: oklch(0.95 0.015 280);
-  --primary: oklch(0.7 0.16 290);
-  --primary-foreground: oklch(0.17 0.04 285);
-  --secondary: oklch(0.27 0.04 280);
-  --secondary-foreground: oklch(0.92 0.02 278);
-  --muted: oklch(0.26 0.035 280);
-  --muted-foreground: oklch(0.7 0.03 282);
-  --accent: oklch(0.3 0.05 280);
-  --accent-foreground: oklch(0.93 0.02 278);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.95 0.02 280 / 12%);
-  --input: oklch(0.95 0.02 280 / 16%);
-  --ring: oklch(0.62 0.14 288);
-  --chart-1: oklch(0.68 0.18 295);
-  --chart-2: oklch(0.66 0.15 260);
-  --chart-3: oklch(0.7 0.11 220);
-  --chart-4: oklch(0.7 0.1 190);
-  --chart-5: oklch(0.7 0.12 165);
-}
-
-/* — 4. Neon dark — ดำ + ม่วงแดงนีออนมี glow (dark-first) — */
-[data-palette="neon"] {
-  --income: oklch(0.52 0.16 150);
-  --expense: oklch(0.52 0.15 38);
-  --background: oklch(0.98 0.008 330);
-  --foreground: oklch(0.2 0.03 330);
-  --card: oklch(0.995 0.004 330);
-  --card-foreground: oklch(0.2 0.03 330);
-  --popover: oklch(0.995 0.004 330);
-  --popover-foreground: oklch(0.2 0.03 330);
-  --primary: oklch(0.55 0.23 345);
-  --primary-foreground: oklch(0.985 0.005 345);
-  --secondary: oklch(0.95 0.02 335);
-  --secondary-foreground: oklch(0.3 0.05 335);
-  --muted: oklch(0.95 0.015 335);
-  --muted-foreground: oklch(0.5 0.03 335);
-  --accent: oklch(0.93 0.035 340);
-  --accent-foreground: oklch(0.3 0.07 340);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.015 335);
-  --input: oklch(0.9 0.015 335);
-  --ring: oklch(0.6 0.19 345);
-  --chart-1: oklch(0.55 0.2 345);
-  --chart-2: oklch(0.5 0.16 300);
-  --chart-3: oklch(0.55 0.12 265);
-  --chart-4: oklch(0.6 0.1 225);
-  --chart-5: oklch(0.65 0.12 150);
-}
-
-.dark[data-palette="neon"] {
-  --income: oklch(0.8 0.2 150);
-  --expense: oklch(0.66 0.16 40);
-  --background: oklch(0.08 0.015 320);
-  --foreground: oklch(0.94 0.02 330);
-  --card: oklch(0.13 0.025 320);
-  --card-foreground: oklch(0.94 0.02 330);
-  --popover: oklch(0.13 0.025 320);
-  --popover-foreground: oklch(0.94 0.02 330);
-  --primary: oklch(0.67 0.25 345);
-  --primary-foreground: oklch(0.14 0.02 345);
-  --secondary: oklch(0.2 0.03 320);
-  --secondary-foreground: oklch(0.9 0.02 330);
-  --muted: oklch(0.18 0.025 320);
-  --muted-foreground: oklch(0.65 0.03 330);
-  --accent: oklch(0.24 0.04 330);
-  --accent-foreground: oklch(0.92 0.02 335);
-  --destructive: oklch(0.64 0.2 28);
-  --border: oklch(0.9 0.03 335 / 14%);
-  --input: oklch(0.9 0.03 335 / 18%);
-  --ring: oklch(0.65 0.2 345);
-  --chart-1: oklch(0.68 0.24 345);
-  --chart-2: oklch(0.6 0.2 300);
-  --chart-3: oklch(0.6 0.15 265);
-  --chart-4: oklch(0.7 0.14 220);
-  --chart-5: oklch(0.75 0.14 80);
-}
-
-/* ===== เอฟเฟกต์พิเศษต่อพาเลตต์ (ใช้เฉพาะ /theme-preview) ===== */
-
-/* Aurora/Aurora Neon: ไล่เฉด aurora บน hero balance card / ปุ่มหลัก / FAB */
-[data-palette="aurora"] .aurora-surface,
-[data-palette="aurora-neon"] .aurora-surface {
-  background-image: linear-gradient(
-    135deg,
-    oklch(0.52 0.18 300),
-    oklch(0.5 0.17 262) 42%,
-    oklch(0.55 0.13 215) 68%,
-    oklch(0.6 0.14 172)
-  );
-  border-color: transparent;
-  color: oklch(0.98 0.01 200);
-}
-[data-palette="aurora"] .aurora-surface .text-muted-foreground {
-  color: oklch(0.96 0.02 200 / 0.72);
-}
-.dark[data-palette="aurora"] .aurora-surface {
-  background-image: linear-gradient(
-    135deg,
-    oklch(0.42 0.16 300),
-    oklch(0.4 0.15 262) 42%,
-    oklch(0.45 0.11 215) 68%,
-    oklch(0.5 0.12 172)
-  );
-}
-/* Aurora Neon: gradient สว่างขึ้นเล็กน้อยในโหมดมืด */
-.dark[data-palette="aurora-neon"] .aurora-surface {
-  background-image: linear-gradient(
-    135deg,
-    oklch(0.5 0.17 300),
-    oklch(0.48 0.16 262) 42%,
-    oklch(0.52 0.12 215) 68%,
-    oklch(0.56 0.13 172)
-  );
-}
-
-/* Aurora Neon: เสริม neon glow พอดีๆ — ไม่ใช่ cyber ทั้งหน้า
-   (เรืองแสงขอบการ์ด + ปุ่มหลัก/FAB + ตัวเลขยอดเงิน glow เบาๆ, dark เด่นกว่า light) */
-[data-palette="aurora-neon"] .neon-glow {
-  box-shadow:
-    0 0 8px 1px color-mix(in oklch, var(--primary) 26%, transparent),
-    0 0 20px 2px color-mix(in oklch, var(--primary) 12%, transparent);
-}
-.dark[data-palette="aurora-neon"] .neon-glow {
-  box-shadow:
-    0 0 10px 2px color-mix(in oklch, var(--primary) 45%, transparent),
-    0 0 28px 3px color-mix(in oklch, var(--primary) 22%, transparent);
-}
-[data-palette="aurora-neon"] [data-slot="card"] {
-  box-shadow: 0 0 14px color-mix(in oklch, var(--primary) 7%, transparent);
-}
-.dark[data-palette="aurora-neon"] [data-slot="card"] {
-  box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 12%, transparent);
-}
-[data-palette="aurora-neon"] .money-glow {
-  text-shadow: 0 0 10px color-mix(in oklch, currentColor 30%, transparent);
-}
-.dark[data-palette="aurora-neon"] .money-glow {
-  text-shadow: 0 0 14px color-mix(in oklch, currentColor 50%, transparent);
-}
-
-/* Neon: glow รอบปุ่มหลัก/FAB/hero — เด่นเต็มที่ในโหมดมืด */
-[data-palette="neon"] .neon-glow {
-  box-shadow:
-    0 0 10px 1px color-mix(in oklch, var(--primary) 40%, transparent),
-    0 0 26px 2px color-mix(in oklch, var(--primary) 22%, transparent);
-}
-.dark[data-palette="neon"] .neon-glow {
-  box-shadow:
-    0 0 12px 2px color-mix(in oklch, var(--primary) 60%, transparent),
-    0 0 34px 4px color-mix(in oklch, var(--primary) 35%, transparent);
-}
-.dark[data-palette="neon"] [data-slot="card"] {
-  box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 7%, transparent);
-}
-
-/* Sleek SaaS: เงานุ่มบนการ์ด (โหมดมืด) */
-.dark[data-palette="saas"] [data-slot="card"] {
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
-}
-
-/* Terminal: ฟอนต์ mono ในจุดตัวเลข/หัวข้อเล็ก */
-[data-palette="terminal"] .tabular-nums,
-[data-palette="terminal"] .text-xs,
-[data-palette="terminal"] [data-slot="card-title"] {
-  font-family: var(--font-mono);
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
