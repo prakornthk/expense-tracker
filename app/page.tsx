@@ -12,8 +12,7 @@ import {
   todaySummary,
   type TodaySummary,
 } from "@/lib/local-store";
-
-const ONBOARDING_KEY = "onboarding.seen";
+import { ONBOARDING_SEEN_KEY } from "@/lib/flags";
 
 function HeaderIconButton({
   href,
@@ -50,7 +49,7 @@ export default function QuickEntryPage() {
     let cancelled = false;
     (async () => {
       await ensureSeeded();
-      const seen = localStorage.getItem(ONBOARDING_KEY);
+      const seen = localStorage.getItem(ONBOARDING_SEEN_KEY);
       if (!seen && !cancelled) {
         router.replace("/onboarding");
         return;

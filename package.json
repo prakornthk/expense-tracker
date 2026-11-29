@@ -8,13 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "db:migrate": "tsx scripts/migrate.ts",
     "postbuild": "node scripts/build-sw.mjs"
   },
   "dependencies": {
     "@ibm/plex-sans-thai": "^1.1.0",
     "@types/better-sqlite3": "^9.6.0",
-    "better-sqlite3": "^13.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "framer-motion": "^14.10.1",

@@ -13,6 +13,7 @@ const SHELL_CACHE = `expense-shell-${VERSION}`;
 const PRECACHE_URLS = [
   "/",
   "/list",
+  "/edit",
   "/data",
   "/onboarding",
   "/manifest.webmanifest",

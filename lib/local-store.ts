@@ -23,6 +23,7 @@ import { todayBangkok } from "@/lib/datetime";
 import type { KeywordMapping } from "@/lib/parser";
 import { parseQuickEntry } from "@/lib/parser";
 import type { CategoryRow, TransactionRow } from "@/lib/idb";
+import { SEED_FLAG } from "@/lib/flags";
 
 export type TransactionType = "income" | "expense";
 
@@ -67,7 +68,6 @@ export function newClientId(): string {
 
 const MAX_NOTE_LENGTH = 500;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const SEED_FLAG = "seed.v1";
 
 /* ---------- seed ครั้งแรก (ฐานข้อมูลเปล่า — learning ต้องทำงานได้ตั้งแต่แรก, มติ 8) ---------- */
 

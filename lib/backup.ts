@@ -9,6 +9,7 @@
 import { getAll, put, setSetting } from "@/lib/idb";
 import type { CategoryRow, TransactionRow } from "@/lib/idb";
 import { roundBaht } from "@/lib/amount";
+import { SEED_FLAG } from "@/lib/flags";
 import { ensureSeeded } from "@/lib/local-store";
 
 export interface BackupFile {
@@ -160,7 +161,7 @@ export async function applyBackup(file: BackupFile): Promise<ImportResult> {
     keywordsAdded += 1;
   }
 
-  await setSetting("seed.v1", "1");
+  await setSetting(SEED_FLAG, "1");
   return { categoriesAdded, transactionsAdded, transactionsSkipped, keywordsAdded };
 }
 

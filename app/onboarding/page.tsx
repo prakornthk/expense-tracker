@@ -1,22 +1,18 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Zap, ReceiptText, ShieldCheck } from "lucide-react";
+import { Zap, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ONBOARDING_SEEN_KEY } from "@/lib/flags";
 
-const ONBOARDING_KEY = "onboarding.seen";
-
+// สเปกล็อก ATLA-811: onboarding ×2 (รวมจอทั้งหมด 5 จอพอดี) — W2 ref เดิมมี 3 dots
+// แต่จำนวนจอถูกล็อกไว้ 2 จอ จึงรวมเนื้อหา "รายการ/ยอดวันนี้" เข้าจอแรก
 const SLIDES = [
   {
     icon: Zap,
     title: "จดรายรับรายจ่าย จบบรรทัดเดียว",
-    body: "พิมพ์ “60 กาแฟ” แล้วกด Enter — แอปแยกจำนวนกับหมวดให้เอง เรียนรู้คำที่คุณใช้ประจำ",
-  },
-  {
-    icon: ReceiptText,
-    title: "เห็นรายการต่อวัน ยอดวันนี้ชัดในจอเดียว",
-    body: "ทุกรายการโผล่ทันที พร้อมยอดรายรับ-รายจ่าย-คงเหลือของวัน แก้ไขหรือลบได้ทุกรายการ",
+    body: "พิมพ์ “60 กาแฟ” แล้วกด Enter — แอปแยกจำนวนกับหมวดให้เอง เรียนรู้คำที่คุณใช้ประจำ และเห็นยอดรายรับ-รายจ่าย-คงเหลือของวันในจอเดียว",
   },
   {
     icon: ShieldCheck,
@@ -34,7 +30,7 @@ export default function OnboardingPage() {
   const isLast = step === SLIDES.length - 1;
 
   function finish() {
-    localStorage.setItem(ONBOARDING_KEY, "1");
+    localStorage.setItem(ONBOARDING_SEEN_KEY, "1");
     router.replace("/");
   }
 

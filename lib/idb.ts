@@ -116,19 +116,6 @@ export async function get<T>(
   return reqToPromise(tx.objectStore(storeName).get(key) as IDBRequest<T>);
 }
 
-/** หาแถวแรกตาม index (เทียบเท่า SELECT ... WHERE index = ? LIMIT 1) */
-export async function getFirstByIndex<T>(
-  storeName: string,
-  indexName: string,
-  key: IDBValidKey
-): Promise<T | undefined> {
-  const db = await getDb();
-  const tx = db.transaction(storeName, "readonly");
-  return reqToPromise(
-    tx.objectStore(storeName).index(indexName).get(key) as IDBRequest<T>
-  );
-}
-
 export async function count(storeName: string): Promise<number> {
   const db = await getDb();
   const tx = db.transaction(storeName, "readonly");
