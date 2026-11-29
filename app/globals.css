@@ -119,6 +119,14 @@ html.dark {
 body {
   background: var(--background);
   color: var(--foreground);
+  /*
+   * PWA standalone บนจอ notch / Dynamic Island (ผลทดสอบจริง iPhone 17 Pro Max,
+   * ATLA-811): viewport-fit=cover + black-translucent ทำให้เนื้อหาวิ่งใต้ status
+   * bar — เผื่อ safe-area ที่ body จุดเดียวครอบทุกจอ ในเบราว์เซอร์ปกติ env() = 0
+   * จึงเป็นกลาง ไม่ต้อง hardcode ค่า inset ต่อรุ่น
+   */
+  padding-top: max(env(safe-area-inset-top), 0px);
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
 /* ตัวเลขจำนวนเงินทุกที่ — tabular-nums (กติกางานช่าง W2) */
