@@ -19,11 +19,9 @@ function walk(dir) {
   return entries;
 }
 
-const assets = [
-  ...walk(join(OUT, "_next", "static")),
-  ...walk(join(OUT, "icons")),
-  "/sql-wasm.wasm",
-];
+// static export คัดลอกไฟล์จาก public/ มาไว้ที่ root ของ out/ แล้ว — เดินทั้ง out/
+// (ยกเว้น sw.js ตัวเอง) ครอบคลุม wasm ของ sql.js, icons, manifest และ HTML ของทุกจอ
+const assets = walk(OUT).filter((p) => !p.endsWith("/sw.js"));
 
 const START = "// ASSETS-START";
 const END = "// ASSETS-END";

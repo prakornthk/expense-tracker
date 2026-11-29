@@ -19,7 +19,12 @@ import { satangToBaht, roundBaht } from "@/lib/amount";
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 
-/** wasm ถูก bundle เป็น asset ใน repo (public/sql-wasm.wasm) — ห้ามโหลด CDN ตอนรัน */
+/**
+ * wasm ถูก bundle เป็น asset ใน repo — ห้ามโหลด CDN ตอนรัน
+ * build browser ของ sql.js (package exports field "browser") ใช้ dist/sql-wasm-browser.js
+ * ซึ่งขอ **sql-wasm-browser.wasm** — ต้อง ship ไฟล์ชื่อนี้ใน public/ เท่านั้น
+ * (โจทย์เดิม ship sql-wasm.wasm ของ node build → 404 ในเบราว์เซอร์ทุกตัว)
+ */
 export function loadSqlJs(): Promise<SqlJsStatic> {
   if (!sqlPromise) {
     sqlPromise = initSqlJs({ locateFile: (file) => `/${file}` });
