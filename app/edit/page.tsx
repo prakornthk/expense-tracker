@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TypeSegmented } from "@/components/quick-capture";
 import { roundBaht } from "@/lib/amount";
 import {
+  createTransaction,
   deleteTransaction,
   getTransaction,
   listCategories,
@@ -73,13 +74,48 @@ function EditForm() {
     }
   }
 
+  /*
+   * ลบทันที + toast "เลิกทำ" คืนรายการจาก snapshot — แตะเดียวไม่หายถาวรอีก
+   * (ATLA-822 polish: critique ข้อ 3 — ก่อนหน้านี้ลบถาวรทันทีไม่มี confirm/undo)
+   * ลบทันทีแทนหน่วง เพราะ /list อ่านข้อมูลตอน mount ครั้งเดียว แถวต้องหายตรงจอ
+   */
   async function remove() {
+    if (!tx) return;
+    const snapshot = tx;
     const deleted = await deleteTransaction(id);
     if (!deleted) {
       toast.error("ไม่พบรายการนี้");
       return;
     }
-    toast.success("ลบรายการแล้ว");
+    toast.success(
+      "ลบรายการแล้ว",
+      {
+        duration: 6000,
+        action: {
+          label: "เลิกทำ",
+          onClick: () => {
+            void (async () => {
+              await createTransaction({
+                amount: snapshot.amount,
+                type: snapshot.type,
+                category_id: snapshot.category_id,
+                date: snapshot.date,
+                note: snapshot.note,
+                client_id: snapshot.client_id,
+                created_at: snapshot.created_at,
+              });
+              toast.success("กู้คืนรายการแล้ว");
+              // /list อ่านข้อมูลตอน mount เดียว — reload ให้แถวที่กู้คืนโผล่ทันตา
+              // (SPA push ทิ้ง path แบบ /list ที่ static host ไม่มีไฟล์จริง — ชี้ .html)
+              const path = window.location.pathname;
+              if (path.startsWith("/list")) {
+                window.location.href = path.endsWith(".html") ? path : `${path}.html`;
+              }
+            })();
+          },
+        },
+      }
+    );
     router.push("/list");
   }
 
@@ -101,7 +137,7 @@ function EditForm() {
         <button
           type="button"
           onClick={() => router.push("/list")}
-          className="text-base text-muted-foreground transition-transform active:scale-95"
+          className="-m-2 p-3 text-base text-muted-foreground transition-transform active:scale-95"
         >
           ปิด
         </button>
@@ -155,7 +191,7 @@ function EditForm() {
           <button
             type="button"
             onClick={() => void remove()}
-            className="shrink-0 text-lg font-bold text-destructive transition-transform active:scale-95"
+            className="-m-2 shrink-0 p-3 text-lg font-bold text-destructive transition-transform active:scale-95"
           >
             ลบรายการ
           </button>

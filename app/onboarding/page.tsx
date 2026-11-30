@@ -40,7 +40,7 @@ export default function OnboardingPage() {
         <button
           type="button"
           onClick={finish}
-          className="text-base text-muted-foreground transition-transform active:scale-95"
+          className="-m-2 p-3 text-base text-muted-foreground transition-transform active:scale-95"
         >
           ข้าม
         </button>

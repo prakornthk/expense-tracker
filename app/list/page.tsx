@@ -62,7 +62,7 @@ export default function ListPage() {
         <Link
           href="/"
           aria-label="ย้อนกลับ"
-          className="absolute left-0 flex size-10 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
+          className="absolute left-0 flex size-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
         >
           <ChevronLeft className="size-6" strokeWidth={1.75} />
         </Link>
@@ -70,7 +70,7 @@ export default function ListPage() {
         <Link
           href="/data"
           aria-label="ข้อมูล"
-          className="absolute right-0 flex size-10 items-center justify-center text-accent transition-transform active:scale-95"
+          className="absolute right-0 flex size-11 items-center justify-center text-accent transition-transform active:scale-95"
         >
           <Database className="size-5" strokeWidth={1.75} />
         </Link>

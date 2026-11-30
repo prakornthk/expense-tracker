@@ -104,7 +104,7 @@ export default function DataPage() {
         <Link
           href="/"
           aria-label="ย้อนกลับ"
-          className="absolute left-0 flex items-center gap-1 text-foreground transition-transform active:scale-95"
+          className="absolute left-0 -my-3 flex items-center gap-1 py-3 text-foreground transition-transform active:scale-95"
         >
           <ChevronLeft className="size-5" strokeWidth={1.75} />
           <span className="text-base font-semibold">ย้อนกลับ</span>

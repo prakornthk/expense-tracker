@@ -59,6 +59,12 @@
  * Token ตัวแปร B (bright + emerald) — ค่า hex ตามมติล็อก (ATLA-811 S3, ทางการจาก ATLA-640)
  * income ใช้ค่าเดียวกับ accent, focus ring = accent ทึบ 28% (light) / 38% (dark)
  */
+/*
+ * เขียวฝั่ง light = emerald-700 #047857 (ATLA-822 polish): income/accent/primary
+ * เดิม #059669 ชน white ได้แค่ 3.77:1 (chip 3.32:1) — ต่ำกว่า WCAG AA
+ * #047857: บนขาว 5.48:1, บน accent-soft #d1fae5 4.86:1, ขาวบนตัวเอง 5.48:1 — ผ่านหมด
+ * (dark ใช้ #34d399 เดิม — ผ่านสบายอยู่แล้ว)
+ */
 :root {
   --background: #f5f6f5;
   --foreground: #111827;
@@ -66,21 +72,21 @@
   --card-foreground: #111827;
   --popover: #ffffff;
   --popover-foreground: #111827;
-  --primary: #059669;
+  --primary: #047857;
   --primary-foreground: #ffffff;
   --secondary: #eef0ef;
   --secondary-foreground: #374151;
   --muted: #eef0ef;
   --muted-foreground: #6b7280;
-  --accent: #059669;
+  --accent: #047857;
   --accent-foreground: #ffffff;
   --accent-soft: #d1fae5;
-  --income: #059669;
+  --income: #047857;
   --expense: #111827;
   --destructive: #dc2626;
   --border: #e4e7e5;
   --input: #e4e7e5;
-  --ring: rgba(5, 150, 105, 0.28);
+  --ring: rgba(4, 120, 87, 0.28);
   --radius: 1rem;
 }
 
@@ -140,8 +146,13 @@ body {
   font-weight: var(--weight-amount-symbol, 500);
 }
 
-/* hairline เดียวทั้งโปรเจกต์ */
+/* hairline เดียวทั้งโปรเจกต์ — ครอบลูกด้วย (divide-y ของ Tailwind v4 ใส่ border บนลูก
+ * ซึ่ง default border-color = currentColor จึงต้องบังคับสีให้ทั้งชั้นลูก) */
 .hairline {
+  border-color: var(--border);
+}
+
+.hairline > * {
   border-color: var(--border);
 }
 

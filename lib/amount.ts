@@ -27,3 +27,25 @@ export function formatBaht(value: number, opts?: { decimals?: boolean }): string
     maximumFractionDigits: decimals ? 2 : 2,
   }).format(value);
 }
+
+/*
+ * ยอด ≥ 1 ล้าน ย่อเป็นหน่วย "ล้าน"/"พันล้าน" (ATLA-822 polish) — ยอดเต็มบาท
+ * ทำ hero 44px และสดมภ์ยอดล้น card คืนรูปแบบ ฿9.99 ล้าน ตามที่ critique สั่ง
+ */
+export function formatBahtCompact(
+  value: number,
+  opts?: { decimals?: boolean }
+): string {
+  const abs = Math.abs(value);
+  if (abs >= 1e9) return `${formatBaht(value / 1e9, { decimals: true })} พันล้าน`;
+  if (abs >= 1e6) return `${formatBaht(value / 1e6, { decimals: true })} ล้าน`;
+  return formatBaht(value, opts);
+}
+
+/** แยกส่วนหน่วย (ล้าน/พันล้าน) ออกจากตัวเลข — ไว้จัดแยกสีเหมือนทศนิยม */
+export function splitBahtCompact(value: number): { num: string; unit: string } {
+  const compact = formatBahtCompact(value, { decimals: true });
+  const m = compact.match(/^(.*?) ((?:พัน)?ล้าน)$/u);
+  if (!m) return { num: compact, unit: "" };
+  return { num: m[1], unit: ` ${m[2]}` };
+}

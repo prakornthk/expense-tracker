@@ -349,6 +349,31 @@ export async function updateTransaction(
   return withCategory(updated, new Map(cats.map((c) => [c.id!, c.name])));
 }
 
+/** เพิ่มรายการจากค่าที่บันทึกไว้ — ใช้โดย undo ของการลบ (ATLA-822 polish) */
+export async function createTransaction(input: {
+  amount: number;
+  type: TransactionType;
+  category_id: number | null;
+  date: string;
+  note: string | null;
+  client_id?: string | null;
+  created_at?: string;
+}): Promise<number> {
+  await ensureSeeded();
+  const nowIso = new Date().toISOString();
+  const row: TransactionRow = {
+    amount: input.amount,
+    type: input.type,
+    category_id: input.category_id,
+    date: input.date,
+    note: input.note,
+    client_id: input.client_id ?? newClientId(),
+    created_at: input.created_at ?? nowIso,
+    updated_at: nowIso,
+  };
+  return (await put("transactions", row)) as number;
+}
+
 export async function deleteTransaction(id: number): Promise<boolean> {
   const all = await getAll<TransactionRow>("transactions");
   const current = all.find((t) => t.id === id);
