@@ -7,6 +7,7 @@
  * ฟังก์ชันล้วน (pure) — รับแถวที่ query มาแล้ว ไม่แตะ IDB เอง
  */
 import { roundBaht, sumBaht } from "@/lib/amount";
+import { monthBounds } from "@/lib/datetime";
 import type { TransactionWithCategory } from "@/lib/local-store";
 
 export interface MonthSummary {
@@ -98,4 +99,85 @@ export function categoryTotals(
   return [...map.values()].sort(
     (a, b) => b.expense - a.expense || b.income - a.income
   );
+}
+
+/* ---------- กราฟจอทบทวน (ATLA-859) — pure aggregate จากแถวที่จอโหลดแล้ว ไม่แตะ IDB ---------- */
+
+export interface CategoryExpenseBar {
+  /** null = ไม่มีหมวด */
+  name: string | null;
+  expense: number;
+}
+
+/** แท่งกราฟรายจ่ายต่อหมวด — เฉพาะหมวดที่จ่าย > 0 เรียงมาก→น้อย (ตรง categoryTotals ทุกบาท) */
+export function categoryExpenseBars(
+  rows: TransactionWithCategory[]
+): CategoryExpenseBar[] {
+  return categoryTotals(rows)
+    .filter((t) => t.expense > 0)
+    .map((t) => ({ name: t.name, expense: t.expense }));
+}
+
+/**
+ * แท่งกราฟรายจ่ายรายวัน — ครบทุกวัน 1 → วันสุดท้ายจริงของเดือน (monthBounds,
+ * กุมภา/อธิกสุรทินถูกต้อง) วันไม่มีรายการ = 0 — ผลรวมทุกแท่ง = ยอดจ่ายเดือน
+ */
+export function dailyExpenseBars(
+  rows: TransactionWithCategory[],
+  month: string
+): number[] {
+  const { end } = monthBounds(month);
+  const lastDay = Number(end.slice(8));
+  const satang = new Array<number>(lastDay).fill(0);
+  for (const row of rows) {
+    if (row.type !== "expense") continue;
+    const day = Number(row.date.slice(8));
+    if (!Number.isInteger(day) || day < 1 || day > lastDay) continue;
+    satang[day - 1] += Math.round(row.amount * 100);
+  }
+  return satang.map((s) => s / 100);
+}
+
+export interface CategoryCompareBar {
+  /** null = ไม่มีหมวด */
+  name: string | null;
+  /** ยอดจ่ายเดือนที่เลือก */
+  current: number;
+  /** ยอดจ่ายเดือนก่อน (ไม่มี = 0 — ไม่หารศูนย์ที่จอ) */
+  previous: number;
+}
+
+/** คู่แท่งเทียบเดือน — union หมวดจ่ายทั้งสองเดือน เรียงตามจ่ายเดือนที่เลือกมาก→น้อย */
+export function categoryCompareBars(
+  rows: TransactionWithCategory[],
+  prevRows: TransactionWithCategory[]
+): CategoryCompareBar[] {
+  const map = new Map<
+    number | null,
+    { name: string | null; currentSatang: number; prevSatang: number }
+  >();
+  const entryFor = (row: TransactionWithCategory) => {
+    const entry = map.get(row.category_id) ?? {
+      name: row.category_id === null ? null : row.category_name,
+      currentSatang: 0,
+      prevSatang: 0,
+    };
+    map.set(row.category_id, entry);
+    return entry;
+  };
+  for (const row of rows) {
+    if (row.type !== "expense") continue;
+    entryFor(row).currentSatang += Math.round(row.amount * 100);
+  }
+  for (const row of prevRows) {
+    if (row.type !== "expense") continue;
+    entryFor(row).prevSatang += Math.round(row.amount * 100);
+  }
+  return [...map.values()]
+    .map((e) => ({
+      name: e.name,
+      current: e.currentSatang / 100,
+      previous: e.prevSatang / 100,
+    }))
+    .sort((a, b) => b.current - a.current || b.previous - a.previous);
 }

@@ -5,11 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { TransactionRow } from "@/components/transaction-row";
+import {
+  CategoryCompareChart,
+  CategoryExpenseChart,
+  DailyExpenseChart,
+} from "@/components/review-charts";
 import { formatBaht } from "@/lib/amount";
 import { currentMonthBangkok, monthLabel, shiftMonth } from "@/lib/datetime";
 import { listTransactionsByMonth, type TransactionWithCategory } from "@/lib/local-store";
 import {
+  categoryCompareBars,
+  categoryExpenseBars,
   categoryTotals,
+  dailyExpenseBars,
   findDuplicatePairs,
   findUncategorized,
   monthDiff,
@@ -47,7 +55,7 @@ function diffColor(diff: MonthDiff): string {
   return "text-muted-foreground";
 }
 
-/** จอทบทวนรายเดือน (การ์ด 2 — ตามนิยาม "การทบทวน" CONTEXT.md:45-48) — ตัวเลขล้วน ไม่มี graph ไม่มี drill-down */
+/** จอทบทวนรายเดือน (การ์ด 2 — ตามนิยาม "การทบทวน" CONTEXT.md:45-48) — กราฟ SVG เขียนเอง ไม่มี drill-down */
 export default function ReviewPage() {
   const router = useRouter();
   const [month, setMonth] = useState<string | null>(null);
@@ -91,7 +99,11 @@ export default function ReviewPage() {
   const duplicates = rows ? findDuplicatePairs(rows) : [];
   const uncategorized = rows ? findUncategorized(rows) : [];
   const totals = rows ? categoryTotals(rows) : [];
+  const expenseBars = rows ? categoryExpenseBars(rows) : [];
+  const dailyBars = rows && month ? dailyExpenseBars(rows, month) : [];
+  const compareBars = rows && prevRows ? categoryCompareBars(rows, prevRows) : [];
   const hasFlags = duplicates.length > 0 || uncategorized.length > 0;
+  const noExpenseText = "ไม่มีรายจ่ายในเดือนนี้";
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-10 pt-6">
@@ -298,6 +310,45 @@ export default function ReviewPage() {
                 </tbody>
               </table>
             </section>
+          ) : null}
+
+          {summary.count > 0 ? (
+            <>
+              <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+                <h2 className="mb-3 text-base font-bold">รายจ่ายแยกตามหมวด</h2>
+                {expenseBars.length > 0 ? (
+                  <CategoryExpenseChart bars={expenseBars} />
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {noExpenseText}
+                  </p>
+                )}
+              </section>
+
+              <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+                <h2 className="mb-3 text-base font-bold">รายจ่ายรายวัน</h2>
+                {summary.expense > 0 ? (
+                  <DailyExpenseChart values={dailyBars} month={month} />
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {noExpenseText}
+                  </p>
+                )}
+              </section>
+
+              <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+                <h2 className="mb-3 text-base font-bold">
+                  เทียบเดือนก่อนตามหมวด ({monthLabel(shiftMonth(month, -1))})
+                </h2>
+                {compareBars.length > 0 ? (
+                  <CategoryCompareChart bars={compareBars} />
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {noExpenseText}
+                  </p>
+                )}
+              </section>
+            </>
           ) : null}
         </>
       )}
