@@ -123,6 +123,10 @@ export default function ReviewPage() {
           <div className="skeleton h-14 rounded-3xl" />
           <div className="skeleton h-44 rounded-3xl" />
           <div className="skeleton h-52 rounded-3xl" />
+          {/* สัดส่วนการ์ดกราฟ 3 ใบ (AC ข้อ 11 — โหลดแล้วไม่กระโดด layout) */}
+          <div className="skeleton h-80 rounded-3xl" />
+          <div className="skeleton h-64 rounded-3xl" />
+          <div className="skeleton h-96 rounded-3xl" />
         </div>
       ) : (
         <>
@@ -316,8 +320,9 @@ export default function ReviewPage() {
             <>
               <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
                 <h2 className="mb-3 text-base font-bold">รายจ่ายแยกตามหมวด</h2>
+                {/* key = month — สลับเดือนรีเซ็ต selection ของกราฟพร้อมกัน (กัน index เกินชุดแท่งใหม่) */}
                 {expenseBars.length > 0 ? (
-                  <CategoryExpenseChart bars={expenseBars} />
+                  <CategoryExpenseChart key={month} bars={expenseBars} />
                 ) : (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     {noExpenseText}
@@ -328,7 +333,7 @@ export default function ReviewPage() {
               <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
                 <h2 className="mb-3 text-base font-bold">รายจ่ายรายวัน</h2>
                 {summary.expense > 0 ? (
-                  <DailyExpenseChart values={dailyBars} month={month} />
+                  <DailyExpenseChart key={month} values={dailyBars} month={month} />
                 ) : (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     {noExpenseText}
@@ -341,7 +346,7 @@ export default function ReviewPage() {
                   เทียบเดือนก่อนตามหมวด ({monthLabel(shiftMonth(month, -1))})
                 </h2>
                 {compareBars.length > 0 ? (
-                  <CategoryCompareChart bars={compareBars} />
+                  <CategoryCompareChart key={month} bars={compareBars} />
                 ) : (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     {noExpenseText}

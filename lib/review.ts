@@ -174,6 +174,7 @@ export function categoryCompareBars(
     entryFor(row).prevSatang += Math.round(row.amount * 100);
   }
   return [...map.values()]
+    .filter((e) => e.currentSatang > 0 || e.prevSatang > 0)
     .map((e) => ({
       name: e.name,
       current: e.currentSatang / 100,

@@ -199,4 +199,23 @@ describe("กราฟจอทบทวน (ATLA-859 — pure aggregate ไม�
       expect(Number.isFinite(bar.previous)).toBe(true);
     }
   });
+
+  it("categoryCompareBars — แถวจ่าย 0 บาทไม่ทำให้กราฟว่างเป็นแท่งกว้าง 0 (AC4)", () => {
+    const current = [
+      reviewRow({ amount: 0, category_id: 1, category_name: "อาหาร/เครื่องดื่ม" }),
+    ];
+    const prev = [
+      reviewRow({ amount: 0, category_id: 2, category_name: "เดินทาง", date: "2026-11-05" }),
+    ];
+    expect(categoryCompareBars(current, prev)).toEqual([]);
+    // ผสมกับจ่ายจริง — หมวด 0 บาทถูกตัด หมวดที่มียอดคงอยู่
+    const mixed = categoryCompareBars(
+      [
+        reviewRow({ amount: 0, category_id: 1, category_name: "อาหาร/เครื่องดื่ม" }),
+        reviewRow({ amount: 90, category_id: 2, category_name: "เดินทาง" }),
+      ],
+      prev
+    );
+    expect(mixed).toEqual([{ name: "เดินทาง", current: 90, previous: 0 }]);
+  });
 });
