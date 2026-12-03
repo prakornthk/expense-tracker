@@ -8,7 +8,14 @@
  * - หมวดทายจาก keyword ในตารางเรียนรู้ — เจอหลายคำเลือกคำที่เรียนล่าสุด
  *   (updated_at ใหม่สุด) ถ้าเท่ากันเลือกคำที่ยาวกว่า
  * - รับทศนิยม (`45.50`) และตัวคั่นพัน (`1,250`)
+ *
+ * Token วัน (ATLA-858):
+ * - `เมื่อวาน` และชื่อวัน จ–อา ตั้งวันที่รายการ แต่คงคำไว้ในโน้ตเต็ม ๆ
+ *   (ตัดออกจะทำโน้ตเสียความหมาย + keyword learning เพี้ยน)
+ * - Token หลายตัวในบรรทัด: ตัวแรกในบรรทัดชนะ ตัวที่เหลือเป็นโน้ตธรรมดา
  */
+
+import { addDaysBangkok, bangkokDow, todayBangkok } from "@/lib/datetime";
 
 export interface KeywordMapping {
   keyword: string;
@@ -16,20 +23,111 @@ export interface KeywordMapping {
   updated_at: string;
 }
 
+export type DateTokenKind = "yesterday" | "weekday";
+
+export interface DateToken {
+  kind: DateTokenKind;
+  /** คำในบรรทัดที่โดน — คงอยู่ในโน้ตครบ ไม่ตัดออก */
+  token: string;
+  /** วันที่ resolve แล้ว YYYY-MM-DD ตามปฏิทิน Asia/Bangkok */
+  date: string;
+}
+
 export interface QuickEntryParseResult {
   /** จำนวนเงินหน่วยสตางค์ — null ถ้าไม่มีตัวเลขในบรรทัด */
   amountSatang: number | null;
   /** จำนวนเงินแบบดิบตามที่พิมพ์ เช่น "1,250.75" */
   amountText: string | null;
-  /** โน้ต = ข้อความที่เหลือหลังตัดจำนวนเงินออก */
+  /** โน้ต = ข้อความที่เหลือหลังตัดจำนวนเงินออก (token วันคงอยู่ครบ) */
   note: string;
   /** keyword ทั้งหมดในโน้ตที่อยู่ในตารางเรียนรู้ */
   matchedKeywords: string[];
   /** หมวดที่ระบบทาย — null ถ้าไม่มี keyword ใดตรง */
   predictedCategoryId: number | null;
+  /** token วันตัวแรกในบรรทัด — null ถ้าไม่มี token (= วันนี้ตามเดิม) */
+  dateToken: DateToken | null;
 }
 
 const AMOUNT_RE = /(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/;
+
+const YESTERDAY_TOKEN = "เมื่อวาน";
+
+/**
+ * ชุดคำวันในสัปดาห์ที่รับ (ชัดเจนในโค้ดตาม AC4) — รูปย่อและชื่อเต็ม
+ * match แบบ standalone เท่านั้น: คั่นด้วยช่องว่างหรืออยู่ต้น/จบบรรทัด
+ * เหตุผล: รูปย่อตัวอักษรเดียวซ้อนในคำทั่วไปได้ ("อาหาร" ⊃ "อา",
+ * "จันทร์แดง" ⊃ "จันทร์") — match กลางคำจะทายวันเพี้ยนรายวัน
+ */
+const WEEKDAY_TOKENS: { dow: number; words: string[] }[] = [
+  { dow: 1, words: ["จันทร์", "จ"] },
+  { dow: 2, words: ["อังคาร", "อ"] },
+  { dow: 3, words: ["พุธ", "พ"] },
+  { dow: 4, words: ["พฤหัสบดี", "พฤหัส", "พฤ"] },
+  { dow: 5, words: ["ศุกร์", "ศ"] },
+  { dow: 6, words: ["เสาร์", "ส"] },
+  { dow: 0, words: ["อาทิตย์", "อา"] },
+];
+
+interface DateTokenHit {
+  start: number;
+  token: string;
+  kind: DateTokenKind;
+  dow?: number;
+}
+
+/**
+ * หา token วันตัวแรกในบรรทัด (index ต่ำสุดชนะ, index เท่ากันคำยาวชนะ)
+ * - `เมื่อวาน` match ทุกตำแหน่งรวมกลางคำ — ภาษาไทยไม่เว้นวรรคระหว่างคำ
+ *   (AC2: `ค่ามื้อเมื่อวาน 50` ต้องโดน)
+ * - ชื่อวัน match standalone เท่านั้น
+ */
+function scanDateToken(line: string): DateTokenHit | null {
+  let best: DateTokenHit | null = null;
+  const yesterdayAt = line.indexOf(YESTERDAY_TOKEN);
+  if (yesterdayAt !== -1) {
+    best = { start: yesterdayAt, token: YESTERDAY_TOKEN, kind: "yesterday" };
+  }
+  for (const { dow, words } of WEEKDAY_TOKENS) {
+    for (const word of words) {
+      let idx = line.indexOf(word);
+      while (idx !== -1) {
+        const beforeOk = idx === 0 || /\s/.test(line[idx - 1]!);
+        const afterOk =
+          idx + word.length === line.length || /\s/.test(line[idx + word.length]!);
+        if (beforeOk && afterOk) {
+          if (
+            !best ||
+            idx < best.start ||
+            (idx === best.start && word.length > best.token.length)
+          ) {
+            best = { start: idx, token: word, kind: "weekday", dow };
+          }
+          break;
+        }
+        idx = line.indexOf(word, idx + 1);
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * ชื่อวัน → วันที่ล่าสุดของชื่อวันนั้นที่ผ่านมาแล้ว (AC3):
+ * ตรงวันนี้เลื่อนไป 7 วันก่อน — ชื่อวันหมายถึงอดีตเสมอ เพราะ
+ * default วันนี้อยู่แล้ว ไม่มีเหตุผลให้ token แปลว่าวันนี้
+ */
+function resolveWeekdayDate(now: Date, dow: number): string {
+  const daysBack = ((bangkokDow(now) - dow + 7) % 7) || 7;
+  return addDaysBangkok(todayBangkok(now), -daysBack);
+}
+
+function toDateToken(hit: DateTokenHit, now: Date): DateToken {
+  const date =
+    hit.kind === "yesterday"
+      ? addDaysBangkok(todayBangkok(now), -1)
+      : resolveWeekdayDate(now, hit.dow!);
+  return { kind: hit.kind, token: hit.token, date };
+}
 
 function toSatang(raw: string): number {
   const value = Number.parseFloat(raw.replace(/,/g, ""));
@@ -71,9 +169,12 @@ function matchKeywords(
 
 export function parseQuickEntry(
   text: string,
-  keywords: KeywordMapping[]
+  keywords: KeywordMapping[],
+  now: Date = new Date()
 ): QuickEntryParseResult {
   const trimmed = text.trim();
+  const tokenHit = scanDateToken(trimmed);
+  const dateToken = tokenHit ? toDateToken(tokenHit, now) : null;
   const amountMatch = trimmed.match(AMOUNT_RE);
   if (!amountMatch) {
     return {
@@ -82,6 +183,7 @@ export function parseQuickEntry(
       note: trimmed,
       matchedKeywords: [],
       predictedCategoryId: null,
+      dateToken,
     };
   }
   const amountText = amountMatch[0];
@@ -95,5 +197,6 @@ export function parseQuickEntry(
     note,
     matchedKeywords: matched,
     predictedCategoryId,
+    dateToken,
   };
 }

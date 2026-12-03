@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SummaryCard } from "@/components/summary-card";
 import { TransactionRow } from "@/components/transaction-row";
+import { dateLabel } from "@/lib/format";
 import {
   currentMonthBangkok,
   monthLabel,
   shiftMonth,
-  todayBangkok,
 } from "@/lib/datetime";
 import {
   listTransactionsByMonth,
@@ -56,19 +56,6 @@ function matchesSearch(tx: TransactionWithCategory, query: string): boolean {
   const amount = Number(q);
   if (Number.isFinite(amount) && q !== "" && tx.amount === amount) return true;
   return false;
-}
-
-function dateLabel(date: string): string {
-  const today = todayBangkok();
-  if (date === today) return "วันนี้";
-  const [y, m, d] = date.split("-").map(Number);
-  const parsed = new Date(y, m - 1, d);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat("th-TH", {
-    day: "numeric",
-    month: "short",
-    year: parsed.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  }).format(parsed);
 }
 
 /** จอรายการ — รายการต่อวันแบบหน้าต่างเดือน (การ์ด 3: เริ่มเดือนปัจจุบัน + โหลดย้อนทีละเดือน + ค้นหา) */

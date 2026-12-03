@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   countRows,
   ensureSeeded,
@@ -156,5 +156,90 @@ describe("แก้ไข/ลบรายการ", () => {
     expect(await deleteTransaction(tx.id)).toBe(true);
     await expect(listTransactions()).resolves.toHaveLength(0);
     expect(await deleteTransaction(tx.id)).toBe(false);
+  });
+});
+
+describe("จดย้อนวัน — token วันใน parser (ATLA-858)", () => {
+  // 2026-12-03 04:00 UTC = 11:00 กรุงเทพฯ = วันพฤหัสบดี 2026-12-03
+  const THU = new Date("2026-12-03T04:00:00Z");
+
+  it("`เมื่อวาน 60 กาแฟ` → เก็บวันเมื่อวาน โน้ตคงคำเต็ม ทายหมวดปกติ", async () => {
+    await ensureSeeded();
+    const result = await quickEntry("เมื่อวาน 60 กาแฟ", "expense", THU);
+    expect(result.date).toBe("2026-12-02");
+    expect(result.amount).toBe(60);
+    expect(result.note).toBe("เมื่อวาน กาแฟ");
+    expect(result.category_name).toBe("อาหาร/เครื่องดื่ม");
+  });
+
+  it("ไม่มี token → วันนี้เหมือนเดิม (regression guard)", async () => {
+    await ensureSeeded();
+    const result = await quickEntry("60 กาแฟ", "expense", THU);
+    expect(result.date).toBe("2026-12-03");
+  });
+
+  it("รายการจดย้อนเก็บวันจริงใน DB (AC11 — โผล่ถูกกลุ่มวันเมื่อวานใน /list)", async () => {
+    const { listTransactions } = await import("@/lib/local-store");
+    await ensureSeeded();
+    const tx = await quickEntry("ค่ามื้อเมื่อวาน 50", "expense", THU);
+    const row = (await listTransactions()).find((r) => r.id === tx.id)!;
+    expect(row.date).toBe("2026-12-02");
+    expect(row.note).toBe("ค่ามื้อเมื่อวาน");
+  });
+
+  it("ไม่มีจำนวนเงินแม้มี token → error เดิม (AC9)", async () => {
+    await ensureSeeded();
+    await expect(quickEntry("เมื่อวาน กาแฟ", "expense", THU)).rejects.toThrow(
+      "ไม่พบจำนวนเงิน"
+    );
+  });
+
+  it("keyword learning ผ่าน edit flow ทำงานถูกกับโน้ตที่มี token (AC7)", async () => {
+    await ensureSeeded();
+    const first = await quickEntry("80 ครูสอนพิเศษลูกสาวเมื่อวาน", "expense", THU);
+    expect(first.category_id).toBeNull();
+    expect(first.date).toBe("2026-12-02");
+    const investment = await categoryIdByName("ลงทุน");
+    await updateTransaction(first.id, {
+      amount: 80,
+      type: "expense",
+      category_id: investment,
+      date: first.date,
+      note: "ครูสอนพิเศษลูกสาวเมื่อวาน",
+    });
+    const second = await quickEntry("120 ครูสอนพิเศษลูกสาวเมื่อวาน", "expense", THU);
+    expect(second.category_id).toBe(investment);
+  });
+
+  it("now ที่ส่งเข้า quickEntry ต้องผูกขาดกับ token resolution — แม้นาฬิกาจริง (fake ไว้) ไปทางอื่น (guard time-bomb)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // นาฬิกาที่ parser ควรมองไม่เห็น = ศุกร์ 2026-12-04
+      vi.setSystemTime(new Date("2026-12-04T04:00:00Z"));
+      await ensureSeeded();
+      // แต่ quickEntry รับ now = พฤหัส 2026-12-03 ชัดเจน → token ต้อง resolve ตาม now
+      const result = await quickEntry(
+        "เมื่อวาน 60 กาแฟ",
+        "expense",
+        new Date("2026-12-03T04:00:00Z")
+      );
+      expect(result.date).toBe("2026-12-02");
+      expect(result.note).toBe("เมื่อวาน กาแฟ");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("production path เรียกแบบไม่ส่ง now → ทั้งวันที่และ token ใช้นาฬิกาเดียวกัน (fake clock 2026-12-04 ต้องได้เมื่อวาน 2026-12-03)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-04T04:00:00Z")); // ศุกร์ 11:00 กรุงเทพฯ
+      await ensureSeeded();
+      const result = await quickEntry("เมื่อวาน 60 กาแฟ");
+      expect(result.date).toBe("2026-12-03");
+      expect(result.note).toBe("เมื่อวาน กาแฟ");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
