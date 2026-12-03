@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   countRows,
   ensureSeeded,
@@ -209,5 +209,37 @@ describe("จดย้อนวัน — token วันใน parser (ATLA-858
     });
     const second = await quickEntry("120 ครูสอนพิเศษลูกสาวเมื่อวาน", "expense", THU);
     expect(second.category_id).toBe(investment);
+  });
+
+  it("now ที่ส่งเข้า quickEntry ต้องผูกขาดกับ token resolution — แม้นาฬิกาจริง (fake ไว้) ไปทางอื่น (guard time-bomb)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // นาฬิกาที่ parser ควรมองไม่เห็น = ศุกร์ 2026-12-04
+      vi.setSystemTime(new Date("2026-12-04T04:00:00Z"));
+      await ensureSeeded();
+      // แต่ quickEntry รับ now = พฤหัส 2026-12-03 ชัดเจน → token ต้อง resolve ตาม now
+      const result = await quickEntry(
+        "เมื่อวาน 60 กาแฟ",
+        "expense",
+        new Date("2026-12-03T04:00:00Z")
+      );
+      expect(result.date).toBe("2026-12-02");
+      expect(result.note).toBe("เมื่อวาน กาแฟ");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("production path เรียกแบบไม่ส่ง now → ทั้งวันที่และ token ใช้นาฬิกาเดียวกัน (fake clock 2026-12-04 ต้องได้เมื่อวาน 2026-12-03)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-04T04:00:00Z")); // ศุกร์ 11:00 กรุงเทพฯ
+      await ensureSeeded();
+      const result = await quickEntry("เมื่อวาน 60 กาแฟ");
+      expect(result.date).toBe("2026-12-03");
+      expect(result.note).toBe("เมื่อวาน กาแฟ");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

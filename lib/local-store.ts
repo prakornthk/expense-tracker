@@ -264,7 +264,7 @@ export async function quickEntry(
   await ensureSeeded();
   const trimmed = text.trim();
   if (!trimmed) throw new StoreError("กรุณาพิมพ์รายการ");
-  const parsed = parseQuickEntry(trimmed, await listKeywords());
+  const parsed = parseQuickEntry(trimmed, await listKeywords(), now);
   if (parsed.amountSatang === null || parsed.amountSatang <= 0) {
     throw new StoreError("ไม่พบจำนวนเงิน — พิมพ์จำนวนนำหน้า เช่น 60 กาแฟ");
   }
