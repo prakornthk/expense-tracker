@@ -107,6 +107,18 @@ export async function getAll<T>(
   return reqToPromise(source.getAll() as IDBRequest<T[]>);
 }
 
+/** อ่านเฉพาะช่วงบน index — IDBKeyRange (เช่นหน้าต่างเดือนบน index `date`) ไม่โหลดทั้งตาราง */
+export async function getAllRange<T>(
+  storeName: string,
+  indexName: string,
+  range: IDBKeyRange
+): Promise<T[]> {
+  const db = await getDb();
+  const tx = db.transaction(storeName, "readonly");
+  const source = tx.objectStore(storeName).index(indexName);
+  return reqToPromise(source.getAll(range) as IDBRequest<T[]>);
+}
+
 export async function get<T>(
   storeName: string,
   key: IDBValidKey

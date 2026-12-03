@@ -12,6 +12,7 @@ import { sumBaht } from "@/lib/amount";
 import {
   count,
   getAll,
+  getAllRange,
   getDb,
   get,
   getSetting,
@@ -19,7 +20,7 @@ import {
   setSetting,
   withStores,
 } from "@/lib/idb";
-import { todayBangkok } from "@/lib/datetime";
+import { monthBounds, todayBangkok } from "@/lib/datetime";
 import type { KeywordMapping } from "@/lib/parser";
 import { parseQuickEntry } from "@/lib/parser";
 import type { CategoryRow, TransactionRow } from "@/lib/idb";
@@ -147,6 +148,37 @@ export async function listTransactions(): Promise<TransactionWithCategory[]> {
   return txs
     .map((t) => withCategory(t, nameById))
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+/**
+ * อ่านเฉพาะช่วงวันที่ (แผนวันหน้าต่างเดือนของ /list และ /review)
+ * — query บน index `date` ด้วย IDBKeyRange ไม่โหลดทั้งตาราง
+ * ลำดับเดิมของ list: วันใหม่→เก่า แล้ว id ใหม่→เก่าภายในวันเดียวกัน
+ */
+export async function listTransactionsBetween(
+  start: string,
+  end: string
+): Promise<TransactionWithCategory[]> {
+  const [txs, cats] = await Promise.all([
+    getAllRange<TransactionRow>(
+      "transactions",
+      "date",
+      IDBKeyRange.bound(start, end, false, false)
+    ),
+    getAll<CategoryRow>("categories"),
+  ]);
+  const nameById = new Map(cats.map((c) => [c.id!, c.name]));
+  return txs
+    .map((t) => withCategory(t, nameById))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+/** รายการของเดือน YYYY-MM (Asia/Bangkok) เท่านั้น */
+export async function listTransactionsByMonth(
+  month: string
+): Promise<TransactionWithCategory[]> {
+  const { start, end } = monthBounds(month);
+  return listTransactionsBetween(start, end);
 }
 
 export async function listTransactionsByDate(
