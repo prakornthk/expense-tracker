@@ -17,15 +17,18 @@ export function createdAtTime(created_at: string): string {
   }).format(date);
 }
 
-/** แถวรายการ — ไอคอนหมวดวงกลม + ชื่อ + chip หมวด + เวลา + ยอด (W2) */
+/** แถวรายการ — ไอคอนหมวดวงกลม + ชื่อ + chip หมวด + เวลา + ยอด (W2)
+ *  hidePill: ซ่อน chip หมวด (ใช้ในการ์ดคู่รายการซ้ำของจอทบทวน — หัวการ์ดสรุปหมวดให้แล้ว) */
 export function TransactionRow({
   tx,
   index = 0,
   onOpen,
+  hidePill = false,
 }: {
   tx: TransactionWithCategory;
   index?: number;
   onOpen: (tx: TransactionWithCategory) => void;
+  hidePill?: boolean;
 }) {
   const visual = categoryVisual(tx.category_name, tx.type);
   const Icon = visual.icon;
@@ -46,7 +49,7 @@ export function TransactionRow({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-base font-bold">{tx.note ?? (income ? "รายรับ" : "รายจ่าย")}</span>
-          {tx.category_name ? (
+          {tx.category_name && !hidePill ? (
             <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${visual.pillClass}`}>
               {tx.category_name}
             </span>

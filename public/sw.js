@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   "/",
   "/list",
   "/edit",
+  "/review",
   "/data",
   "/onboarding",
   "/manifest.webmanifest",
