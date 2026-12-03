@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { CheckCheck } from "lucide-react";
+import { CalendarClock, CheckCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { formatBaht } from "@/lib/amount";
+import { todayBangkok } from "@/lib/datetime";
+import { dateLabel } from "@/lib/format";
 import { StoreError, quickEntry, type QuickEntryResult, type TransactionType } from "@/lib/local-store";
 
 /** toggle รายจ่าย/รายรับ — indicator จอละไม่เกิน 2 ชิ้น (motion budget) */
@@ -64,6 +66,7 @@ export function QuickCapture({
   const [text, setText] = useState("");
   const [saved, setSaved] = useState<QuickEntryResult | null>(null);
   const reduce = useReducedMotion();
+  const today = todayBangkok();
 
   async function save() {
     if (!text.trim()) {
@@ -107,14 +110,20 @@ export function QuickCapture({
               initial={reduce ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-2.5 font-semibold text-accent"
+              className="flex items-start gap-2.5 font-semibold text-accent"
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft">
                 <CheckCheck className="size-4 text-accent" strokeWidth={2.5} />
               </span>
               <span>
                 บันทึกแล้ว: {saved.note ?? "รายการ"} ฿{formatBaht(saved.amount, { decimals: true })} •{" "}
                 {saved.category_name ?? "ไม่มีหมวด"}
+                {saved.date !== today ? (
+                  <span className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                    <CalendarClock className="size-3.5" strokeWidth={1.75} />
+                    จดไว้วัน {dateLabel(saved.date)}
+                  </span>
+                ) : null}
               </span>
             </motion.p>
           ) : null}

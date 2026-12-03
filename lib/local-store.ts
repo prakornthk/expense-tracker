@@ -296,12 +296,13 @@ export async function quickEntry(
   await ensureSeeded();
   const trimmed = text.trim();
   if (!trimmed) throw new StoreError("กรุณาพิมพ์รายการ");
-  const parsed = parseQuickEntry(trimmed, await listKeywords());
+  const parsed = parseQuickEntry(trimmed, await listKeywords(), now);
   if (parsed.amountSatang === null || parsed.amountSatang <= 0) {
     throw new StoreError("ไม่พบจำนวนเงิน — พิมพ์จำนวนนำหน้า เช่น 60 กาแฟ");
   }
   const amount = parsed.amountSatang / 100;
-  const date = todayBangkok(now);
+  // token วัน (`เมื่อวาน`/ชื่อวัน) ในบรรทัด → ใช้วันที่ resolve แทน today (ATLA-858)
+  const date = parsed.dateToken?.date ?? todayBangkok(now);
   const createdAt = now.toISOString();
   const row: TransactionRow = {
     amount,
