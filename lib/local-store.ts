@@ -269,7 +269,8 @@ export async function quickEntry(
     throw new StoreError("ไม่พบจำนวนเงิน — พิมพ์จำนวนนำหน้า เช่น 60 กาแฟ");
   }
   const amount = parsed.amountSatang / 100;
-  const date = todayBangkok(now);
+  // token วัน (`เมื่อวาน`/ชื่อวัน) ในบรรทัด → ใช้วันที่ resolve แทน today (ATLA-858)
+  const date = parsed.dateToken?.date ?? todayBangkok(now);
   const createdAt = now.toISOString();
   const row: TransactionRow = {
     amount,

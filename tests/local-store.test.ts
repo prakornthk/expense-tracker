@@ -158,3 +158,56 @@ describe("แก้ไข/ลบรายการ", () => {
     expect(await deleteTransaction(tx.id)).toBe(false);
   });
 });
+
+describe("จดย้อนวัน — token วันใน parser (ATLA-858)", () => {
+  // 2026-12-03 04:00 UTC = 11:00 กรุงเทพฯ = วันพฤหัสบดี 2026-12-03
+  const THU = new Date("2026-12-03T04:00:00Z");
+
+  it("`เมื่อวาน 60 กาแฟ` → เก็บวันเมื่อวาน โน้ตคงคำเต็ม ทายหมวดปกติ", async () => {
+    await ensureSeeded();
+    const result = await quickEntry("เมื่อวาน 60 กาแฟ", "expense", THU);
+    expect(result.date).toBe("2026-12-02");
+    expect(result.amount).toBe(60);
+    expect(result.note).toBe("เมื่อวาน กาแฟ");
+    expect(result.category_name).toBe("อาหาร/เครื่องดื่ม");
+  });
+
+  it("ไม่มี token → วันนี้เหมือนเดิม (regression guard)", async () => {
+    await ensureSeeded();
+    const result = await quickEntry("60 กาแฟ", "expense", THU);
+    expect(result.date).toBe("2026-12-03");
+  });
+
+  it("รายการจดย้อนเก็บวันจริงใน DB (AC11 — โผล่ถูกกลุ่มวันเมื่อวานใน /list)", async () => {
+    const { listTransactions } = await import("@/lib/local-store");
+    await ensureSeeded();
+    const tx = await quickEntry("ค่ามื้อเมื่อวาน 50", "expense", THU);
+    const row = (await listTransactions()).find((r) => r.id === tx.id)!;
+    expect(row.date).toBe("2026-12-02");
+    expect(row.note).toBe("ค่ามื้อเมื่อวาน");
+  });
+
+  it("ไม่มีจำนวนเงินแม้มี token → error เดิม (AC9)", async () => {
+    await ensureSeeded();
+    await expect(quickEntry("เมื่อวาน กาแฟ", "expense", THU)).rejects.toThrow(
+      "ไม่พบจำนวนเงิน"
+    );
+  });
+
+  it("keyword learning ผ่าน edit flow ทำงานถูกกับโน้ตที่มี token (AC7)", async () => {
+    await ensureSeeded();
+    const first = await quickEntry("80 ครูสอนพิเศษลูกสาวเมื่อวาน", "expense", THU);
+    expect(first.category_id).toBeNull();
+    expect(first.date).toBe("2026-12-02");
+    const investment = await categoryIdByName("ลงทุน");
+    await updateTransaction(first.id, {
+      amount: 80,
+      type: "expense",
+      category_id: investment,
+      date: first.date,
+      note: "ครูสอนพิเศษลูกสาวเมื่อวาน",
+    });
+    const second = await quickEntry("120 ครูสอนพิเศษลูกสาวเมื่อวาน", "expense", THU);
+    expect(second.category_id).toBe(investment);
+  });
+});

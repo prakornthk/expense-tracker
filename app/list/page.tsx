@@ -6,26 +6,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SummaryCard } from "@/components/summary-card";
 import { TransactionRow } from "@/components/transaction-row";
-import { todayBangkok } from "@/lib/datetime";
+import { dateLabel } from "@/lib/format";
 import {
   listTransactions,
   todaySummary,
   type TodaySummary,
   type TransactionWithCategory,
 } from "@/lib/local-store";
-
-function dateLabel(date: string): string {
-  const today = todayBangkok();
-  if (date === today) return "วันนี้";
-  const [y, m, d] = date.split("-").map(Number);
-  const parsed = new Date(y, m - 1, d);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat("th-TH", {
-    day: "numeric",
-    month: "short",
-    year: parsed.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  }).format(parsed);
-}
 
 /** จอรายการ — รายการต่อวัน (มติ 5: จอรายการแบบ W2) */
 export default function ListPage() {
