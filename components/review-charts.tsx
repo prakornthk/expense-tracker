@@ -4,7 +4,12 @@
  * กราฟ 3 ตัวบนจอทบทวน (ATLA-859) — SVG เขียนเองทั้งหมด ไม่มี chart library
  * Interaction เบา: แตะแท่ง → เน้น + โชว์ค่าจริง, แตะซ้ำ/แตะพื้นที่ว่าง → ยกเลิก
  * ไม่มีจอใหม่ ไม่มี drill-down ไม่มี navigation
+ * Motion (critique เจ้าของ 2026-12-04): bar โตจากฐานตอน mount/สลับเดือน
+ * (key={month} remount เล่นซ้ำเอง), readout เน้น-จางตอนแตะ, dim นุ่ม —
+ * framer-motion เป็น animation layer ทับ SVG ไม่ใช่ chart library,
+ * useReducedMotion → แสดงสถานะสุดท้ายทันทีไม่มี animation
  */
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { formatBaht } from "@/lib/amount";
 import { categoryFillClass } from "@/lib/category-visual";
@@ -12,13 +17,39 @@ import type { CategoryCompareBar, CategoryExpenseBar } from "@/lib/review";
 
 const VB_W = 360;
 
+const BAR_GROW = { duration: 0.4, ease: "easeOut" as const };
+const DIM_FADE = { duration: 0.2, ease: "easeOut" as const };
+
 function truncateLabel(name: string, max = 17): string {
   return name.length > max ? `${name.slice(0, max)}…` : name;
+}
+
+/** readout ค่าที่แตะ — เน้นเข้า/จางออก (min-h คงที่ ไม่กระโดด layout) */
+function ChartReadout({ text }: { text: string }) {
+  return (
+    <div className="min-h-5" aria-live="polite">
+      <AnimatePresence initial={false} mode="wait">
+        {text ? (
+          <motion.p
+            key={text}
+            initial={{ opacity: 0, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="tnum text-sm text-muted-foreground"
+          >
+            {text}
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 /** รายจ่ายแยกตามหมวด — bar แนวนอน สีตระกูล pill หมวด (lib/category-visual) */
 export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const reduce = useReducedMotion();
   const max = Math.max(...bars.map((b) => b.expense));
   const rowH = 42;
   const barH = 20;
@@ -27,11 +58,13 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
   const height = bars.length * rowH;
   return (
     <div className="flex flex-col gap-2">
-      <p className="tnum min-h-5 text-sm text-muted-foreground" aria-live="polite">
-        {selected !== null
-          ? `${bars[selected].name ?? "ไม่มีหมวด"} • ฿${formatBaht(bars[selected].expense, { decimals: true })}`
-          : ""}
-      </p>
+      <ChartReadout
+        text={
+          selected !== null
+            ? `${bars[selected].name ?? "ไม่มีหมวด"} • ฿${formatBaht(bars[selected].expense, { decimals: true })}`
+            : ""
+        }
+      />
       <svg
         viewBox={`0 0 ${VB_W} ${height}`}
         width="100%"
@@ -46,7 +79,12 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
           const isSelected = selected === i;
           const dimmed = selected !== null && !isSelected;
           return (
-            <g key={bar.name ?? "none"} className={dimmed ? "opacity-40" : undefined}>
+            <motion.g
+              key={bar.name ?? "none"}
+              initial={false}
+              animate={{ opacity: dimmed ? 0.4 : 1 }}
+              transition={DIM_FADE}
+            >
               <text
                 x={0}
                 y={i * rowH + rowH / 2}
@@ -56,12 +94,16 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
               >
                 {truncateLabel(bar.name ?? "ไม่มีหมวด")}
               </text>
-              <rect
+              <motion.rect
                 x={barX}
                 y={y}
                 width={w}
                 height={barH}
                 rx={5}
+                style={{ originX: 0 }}
+                initial={reduce ? false : { scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ ...BAR_GROW, delay: i * 0.04 }}
                 className={`${categoryFillClass(bar.name)} ${isSelected ? "stroke-accent" : ""}`}
                 strokeWidth={isSelected ? 1.5 : 0}
               />
@@ -87,7 +129,7 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
                   setSelected(isSelected ? null : i);
                 }}
               />
-            </g>
+            </motion.g>
           );
         })}
       </svg>
@@ -104,6 +146,7 @@ export function DailyExpenseChart({
   month: string;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const reduce = useReducedMotion();
   const max = Math.max(...values);
   const n = values.length;
   const padX = 2;
@@ -116,11 +159,13 @@ export function DailyExpenseChart({
   const labelDays = [...new Set([1, 10, 20, n])].filter((d) => d >= 1 && d <= n);
   return (
     <div className="flex flex-col gap-2">
-      <p className="tnum min-h-5 text-sm text-muted-foreground" aria-live="polite">
-        {selected !== null
-          ? `${selected + 1} ${month} • ฿${formatBaht(values[selected], { decimals: true })}`
-          : ""}
-      </p>
+      <ChartReadout
+        text={
+          selected !== null
+            ? `${selected + 1} ${month} • ฿${formatBaht(values[selected], { decimals: true })}`
+            : ""
+        }
+      />
       <svg
         viewBox={`0 0 ${VB_W} ${height}`}
         width="100%"
@@ -133,17 +178,20 @@ export function DailyExpenseChart({
           const h = v === 0 ? 0 : Math.max(2, (v / max) * plotH);
           const x = padX + i * slot + (slot - barW) / 2;
           const isSelected = selected === i;
+          const dimmed = selected !== null && !isSelected;
           return (
-            <rect
+            <motion.rect
               key={i}
               x={x}
               y={baseline - h}
               width={barW}
               height={h}
               rx={2}
-              className={`fill-accent ${selected !== null && !isSelected ? "opacity-40" : ""} ${
-                isSelected ? "stroke-accent" : ""
-              }`}
+              style={{ originY: 1 }}
+              initial={reduce ? false : { scaleY: 0 }}
+              animate={{ scaleY: 1, opacity: dimmed ? 0.4 : 1 }}
+              transition={{ ...BAR_GROW, delay: i * 0.008 }}
+              className={`fill-accent ${isSelected ? "stroke-accent" : ""}`}
               strokeWidth={isSelected ? 1.5 : 0}
             />
           );
@@ -184,6 +232,7 @@ export function DailyExpenseChart({
 /** เทียบเดือนนี้ vs เดือนก่อนแยกตามหมวด — คู่แท่ง (ทึบ = เดือนนี้, จาง = เดือนก่อน) */
 export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const reduce = useReducedMotion();
   const max = Math.max(...bars.map((b) => Math.max(b.current, b.previous)));
   const rowH = 46;
   const barH = 10;
@@ -202,11 +251,13 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
           เดือนก่อน
         </span>
       </div>
-      <p className="tnum min-h-5 text-sm text-muted-foreground" aria-live="polite">
-        {selected !== null
-          ? `${bars[selected].name ?? "ไม่มีหมวด"} • เดือนนี้ ฿${formatBaht(bars[selected].current, { decimals: true })} • ก่อนหน้า ฿${formatBaht(bars[selected].previous, { decimals: true })}`
-          : ""}
-      </p>
+      <ChartReadout
+        text={
+          selected !== null
+            ? `${bars[selected].name ?? "ไม่มีหมวด"} • เดือนนี้ ฿${formatBaht(bars[selected].current, { decimals: true })} • ก่อนหน้า ฿${formatBaht(bars[selected].previous, { decimals: true })}`
+            : ""
+        }
+      />
       <svg
         viewBox={`0 0 ${VB_W} ${height}`}
         width="100%"
@@ -222,7 +273,12 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
           const isSelected = selected === i;
           const dimmed = selected !== null && !isSelected;
           return (
-            <g key={bar.name ?? "none"} className={dimmed ? "opacity-40" : undefined}>
+            <motion.g
+              key={bar.name ?? "none"}
+              initial={false}
+              animate={{ opacity: dimmed ? 0.4 : 1 }}
+              transition={DIM_FADE}
+            >
               <text
                 x={0}
                 y={i * rowH + rowH / 2}
@@ -233,23 +289,31 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
                 {truncateLabel(bar.name ?? "ไม่มีหมวด")}
               </text>
               {currentW > 0 ? (
-                <rect
+                <motion.rect
                   x={barX}
                   y={i * rowH + 7}
                   width={currentW}
                   height={barH}
                   rx={3}
+                  style={{ originX: 0 }}
+                  initial={reduce ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ ...BAR_GROW, delay: i * 0.04 }}
                   className={`${fill} ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />
               ) : null}
               {prevW > 0 ? (
-                <rect
+                <motion.rect
                   x={barX}
                   y={i * rowH + 20}
                   width={prevW}
                   height={barH}
                   rx={3}
+                  style={{ originX: 0 }}
+                  initial={reduce ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ ...BAR_GROW, delay: i * 0.04 + 0.06 }}
                   className={`${fill} opacity-40 ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />
@@ -266,7 +330,7 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
                   setSelected(isSelected ? null : i);
                 }}
               />
-            </g>
+            </motion.g>
           );
         })}
       </svg>
