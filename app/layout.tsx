@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PwaRegister } from "@/components/pwa-register";
+import { BottomNav } from "@/components/bottom-nav";
 import "./globals.css";
 
 /**
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>{children}</ThemeProvider>
         <PwaRegister />
+        <BottomNav />
         <Toaster position="top-center" richColors />
       </body>
     </html>

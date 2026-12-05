@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileDown, FileUp, HardDriveDownload } from "lucide-react";
-import Link from "next/link";
+import { ChevronRight, FileDown, FileUp, HardDriveDownload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { applyBackup, downloadBackupFile, exportBackup, type BackupFile } from "@/lib/backup";
@@ -99,16 +98,8 @@ export default function DataPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-10 pt-6">
-      <header className="relative flex items-center justify-center">
-        <Link
-          href="/"
-          aria-label="ย้อนกลับ"
-          className="absolute left-0 -my-3 flex items-center gap-1 py-3 text-foreground transition-transform active:scale-95"
-        >
-          <ChevronLeft className="size-5" strokeWidth={1.75} />
-          <span className="text-base font-semibold">ย้อนกลับ</span>
-        </Link>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
+      <header className="flex items-center justify-center">
         <h1 className="text-xl font-bold">ข้อมูล</h1>
       </header>
 
