@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronLeft, ClipboardCheck, Database, History, Plus, RotateCcw, Search, SearchX, X } from "lucide-react";
-import Link from "next/link";
+import { History, Plus, RotateCcw, Search, SearchX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SummaryCard } from "@/components/summary-card";
@@ -125,32 +124,9 @@ export default function ListPage() {
   const nextOldMonth = months ? shiftMonth(months[months.length - 1], -1) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-10 pt-6">
-      <header className="relative flex items-center justify-center">
-        <Link
-          href="/"
-          aria-label="ย้อนกลับ"
-          className="absolute left-0 flex size-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
-        >
-          <ChevronLeft className="size-6" strokeWidth={1.75} />
-        </Link>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
+      <header className="flex items-center justify-center">
         <h1 className="text-xl font-bold">รายการต่อวัน</h1>
-        <div className="absolute right-0 flex items-center">
-          <Link
-            href="/review"
-            aria-label="ทบทวนรายเดือน"
-            className="flex size-11 items-center justify-center text-accent transition-transform active:scale-95"
-          >
-            <ClipboardCheck className="size-5" strokeWidth={1.75} />
-          </Link>
-          <Link
-            href="/data"
-            aria-label="ข้อมูล"
-            className="flex size-11 items-center justify-center text-accent transition-transform active:scale-95"
-          >
-            <Database className="size-5" strokeWidth={1.75} />
-          </Link>
-        </div>
       </header>
 
       <div className="relative">
@@ -217,14 +193,8 @@ export default function ListPage() {
                 </span>
                 <p className="text-xl font-bold">ยังไม่มีรายการ</p>
                 <p className="text-muted-foreground">
-                  เริ่มจดรายรับ-รายจ่ายรายการแรกได้เลย
+                  เริ่มจดรายรับ-รายจ่ายรายการแรกได้ที่แท็บ จด ด้านล่าง
                 </p>
-                <Link
-                  href="/"
-                  className="mt-2 rounded-full bg-primary px-10 py-3.5 text-lg font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
-                >
-                  ไปจดด่วน
-                </Link>
               </section>
             )
           ) : (

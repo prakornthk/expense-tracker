@@ -1,7 +1,5 @@
 "use client";
 
-import { List, Database } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { QuickCapture } from "@/components/quick-capture";
@@ -13,25 +11,6 @@ import {
   type TodaySummary,
 } from "@/lib/local-store";
 import { ONBOARDING_SEEN_KEY } from "@/lib/flags";
-
-function HeaderIconButton({
-  href,
-  label,
-  children,
-}: {
-  href: string;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link href={href} className="flex w-16 flex-col items-center gap-1.5">
-      <span className="flex size-12 items-center justify-center rounded-full border hairline bg-card text-accent shadow-sm transition-transform active:scale-95">
-        {children}
-      </span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </Link>
-  );
-}
 
 export default function QuickEntryPage() {
   const router = useRouter();
@@ -67,17 +46,9 @@ export default function QuickEntryPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-10 pt-6">
-      <header className="flex items-start justify-between">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
+      <header className="flex items-start">
         <h1 className="text-[28px] font-bold leading-none">จดด่วน</h1>
-        <nav className="flex gap-2" aria-label="เมนูหลัก">
-          <HeaderIconButton href="/list" label="รายการ">
-            <List className="size-5" strokeWidth={1.75} />
-          </HeaderIconButton>
-          <HeaderIconButton href="/data" label="ข้อมูล">
-            <Database className="size-5" strokeWidth={1.75} />
-          </HeaderIconButton>
-        </nav>
       </header>
 
       {ready && summary ? (

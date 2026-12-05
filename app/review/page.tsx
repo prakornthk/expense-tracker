@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarX2, CheckCircle2, ChevronLeft, ChevronRight, Copy, Tags } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { TransactionRow } from "@/components/transaction-row";
@@ -106,15 +105,8 @@ export default function ReviewPage() {
   const noExpenseText = "ไม่มีรายจ่ายในเดือนนี้";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-10 pt-6">
-      <header className="relative flex items-center justify-center">
-        <Link
-          href="/list"
-          aria-label="ย้อนกลับ"
-          className="absolute left-0 flex size-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
-        >
-          <ChevronLeft className="size-6" strokeWidth={1.75} />
-        </Link>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
+      <header className="flex items-center justify-center">
         <h1 className="text-xl font-bold">ทบทวนรายเดือน</h1>
       </header>
 
