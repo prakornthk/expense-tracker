@@ -36,6 +36,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
+      offset={{ top: "max(env(safe-area-inset-top), 14px)" }}
+      mobileOffset={{ top: "max(env(safe-area-inset-top), 16px)" }}
       toastOptions={{
         classNames: {
           toast: "cn-toast",
