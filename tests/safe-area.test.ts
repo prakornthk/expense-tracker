@@ -21,4 +21,17 @@ describe("safe-area PWA standalone", () => {
     expect(layout).toContain('viewportFit: "cover"');
     expect(layout).toContain('statusBarStyle: "black-translucent"');
   });
+
+  it("toast layer (sonner) ลอยใต้ top safe area ด้วย max(env(safe-area-inset-top)) ทั้ง offset และ mobileOffset (ATLA-886)", () => {
+    const toaster = fs.readFileSync(path.join(process.cwd(), "components/ui/sonner.tsx"), "utf8");
+    const inset = /max\(env\(safe-area-inset-top\),\s*\d+px\)/;
+    const offsetMatch = toaster.match(/offset=\{\{\s*top:\s*"([^"]+)"/);
+    const mobileOffsetMatch = toaster.match(/mobileOffset=\{\{\s*top:\s*"([^"]+)"/);
+    expect(offsetMatch).toBeTruthy();
+    expect(mobileOffsetMatch).toBeTruthy();
+    expect(offsetMatch![1]).toMatch(inset);
+    expect(mobileOffsetMatch![1]).toMatch(inset);
+    // ห้ามกลับไปใช้ค่าคงที่ล้วน (ไม่มี env()) บน top offset ของ toast
+    expect(toaster).not.toMatch(/(?<!mobile)offset=\{\{\s*top:\s*"\d+px"/);
+  });
 });
