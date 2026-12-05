@@ -4,6 +4,7 @@ import { ChevronRight, FileDown, FileUp, HardDriveDownload } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { applyBackup, downloadBackupFile, exportBackup, type BackupFile } from "@/lib/backup";
+import { loadCounterConfig, saveCounterConfig } from "@/lib/counter";
 import { NiskImportError, convertNiskBackup } from "@/lib/import-nisk";
 import { countRows, ensureSeeded, type RowCounts } from "@/lib/local-store";
 
@@ -43,6 +44,8 @@ function readJsonFile(file: File): Promise<unknown> {
 /** จอข้อมูล — ข้อมูลในเครื่อง + สำรอง/ย้ายเครื่อง + นำเข้าประวัติจาก server เก่า (มติ 5, 7) */
 export default function DataPage() {
   const [counts, setCounts] = useState<RowCounts | null>(null);
+  const [counterStart, setCounterStart] = useState("");
+  const [counterTarget, setCounterTarget] = useState("");
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const dbInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,8 +57,28 @@ export default function DataPage() {
   useEffect(() => {
     void (async () => {
       await refresh();
+      const config = await loadCounterConfig();
+      setCounterStart(config.startDate);
+      setCounterTarget(String(config.targetDays));
     })();
   }, [refresh]);
+
+  function saveCounter() {
+    void (async () => {
+      const startDate = counterStart.trim();
+      const targetDays = Number(counterTarget);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+        toast.error("วันเริ่มไม่ถูกต้อง");
+        return;
+      }
+      if (!Number.isInteger(targetDays) || targetDays <= 0) {
+        toast.error("เป้าหมายต้องเป็นจำนวนวันมากกว่า 0");
+        return;
+      }
+      await saveCounterConfig({ startDate, targetDays });
+      toast.success("บันทึกตัวนับวันแล้ว");
+    })();
+  }
 
   function exportJson() {
     void (async () => {
@@ -122,6 +145,42 @@ export default function DataPage() {
         <p className="mt-4 text-sm leading-snug text-muted-foreground">
           ข้อมูลทั้งหมดเก็บในเครื่องของคุณ ไม่มีการส่งออกไป server
         </p>
+      </section>
+
+      <section className="rounded-3xl border hairline bg-card p-5 shadow-sm">
+        <h2 className="text-lg font-bold">ตัวนับวันส่วนตัว</h2>
+        <p className="mt-1 text-sm leading-snug text-muted-foreground">
+          วันเริ่มและเป้าหมายของตัวนับบนจอทบทวน — แก้ได้ทุกเมื่อ ไม่ต้องแก้โค้ด
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm text-muted-foreground">วันเริ่มนับ</span>
+            <input
+              type="date"
+              value={counterStart}
+              onChange={(e) => setCounterStart(e.target.value)}
+              className="tnum w-full rounded-2xl border hairline bg-muted px-4 py-3 text-base text-foreground outline-none transition-shadow focus-visible:ring-4 focus-visible:ring-ring"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm text-muted-foreground">เป้าหมาย (จำนวนวัน)</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={counterTarget}
+              onChange={(e) => setCounterTarget(e.target.value)}
+              className="tnum w-full rounded-2xl border hairline bg-muted px-4 py-3 text-base text-foreground outline-none transition-shadow focus-visible:ring-4 focus-visible:ring-ring"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={saveCounter}
+            className="rounded-full bg-primary py-3.5 text-center text-base font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
+          >
+            บันทึกตัวนับวัน
+          </button>
+        </div>
       </section>
 
       <h2 className="mt-2 px-1 text-base font-bold">สำรอง / ย้ายเครื่อง</h2>
