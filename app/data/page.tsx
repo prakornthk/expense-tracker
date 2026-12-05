@@ -46,6 +46,7 @@ export default function DataPage() {
   const [counts, setCounts] = useState<RowCounts | null>(null);
   const [counterStart, setCounterStart] = useState("");
   const [counterTarget, setCounterTarget] = useState("");
+  const [counterDaily, setCounterDaily] = useState("");
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const dbInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +61,7 @@ export default function DataPage() {
       const config = await loadCounterConfig();
       setCounterStart(config.startDate);
       setCounterTarget(String(config.targetDays));
+      setCounterDaily(String(config.dailyAmount));
     })();
   }, [refresh]);
 
@@ -67,6 +69,7 @@ export default function DataPage() {
     void (async () => {
       const startDate = counterStart.trim();
       const targetDays = Number(counterTarget);
+      const dailyAmount = Number(counterDaily);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
         toast.error("วันเริ่มไม่ถูกต้อง");
         return;
@@ -75,7 +78,11 @@ export default function DataPage() {
         toast.error("เป้าหมายต้องเป็นจำนวนวันมากกว่า 0");
         return;
       }
-      await saveCounterConfig({ startDate, targetDays });
+      if (!Number.isFinite(dailyAmount) || dailyAmount <= 0) {
+        toast.error("เงิน/วันต้องเป็นจำนวนมากกว่า 0");
+        return;
+      }
+      await saveCounterConfig({ startDate, targetDays, dailyAmount });
       toast.success("บันทึกตัวนับวันแล้ว");
     })();
   }
@@ -150,7 +157,7 @@ export default function DataPage() {
       <section className="rounded-3xl border hairline bg-card p-5 shadow-sm">
         <h2 className="text-lg font-bold">ตัวนับวันส่วนตัว</h2>
         <p className="mt-1 text-sm leading-snug text-muted-foreground">
-          วันเริ่มและเป้าหมายของตัวนับบนจอทบทวน — แก้ได้ทุกเมื่อ ไม่ต้องแก้โค้ด
+          วันเริ่ม เป้าหมาย และเงิน/วัน ของตัวนับบนจอทบทวน — แก้ได้ทุกเมื่อ ไม่ต้องแก้โค้ด
         </p>
         <div className="mt-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1.5">
@@ -170,6 +177,18 @@ export default function DataPage() {
               min={1}
               value={counterTarget}
               onChange={(e) => setCounterTarget(e.target.value)}
+              className="tnum w-full rounded-2xl border hairline bg-muted px-4 py-3 text-base text-foreground outline-none transition-shadow focus-visible:ring-4 focus-visible:ring-ring"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm text-muted-foreground">เงิน/วัน (บาท)</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={1}
+              step="any"
+              value={counterDaily}
+              onChange={(e) => setCounterDaily(e.target.value)}
               className="tnum w-full rounded-2xl border hairline bg-muted px-4 py-3 text-base text-foreground outline-none transition-shadow focus-visible:ring-4 focus-visible:ring-ring"
             />
           </label>

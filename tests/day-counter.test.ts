@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  COUNTER_DAILY_DEFAULT,
   COUNTER_START_DEFAULT,
   COUNTER_TARGET_DEFAULT,
+  counterMoney,
   counterStats,
   diffCalendarDays,
   loadCounterConfig,
@@ -89,11 +91,12 @@ describe("counterStats (สูตรล็อก AC ข้อ 3)", () => {
 });
 
 describe("loadCounterConfig", () => {
-  it("ไม่มี key → default 2026-12-02 / 1,800 (AC ข้อ 3)", async () => {
+  it("ไม่มี key → default 2026-12-02 / 1,800 / 589 (AC ข้อ 3)", async () => {
     const config = await loadCounterConfig();
     expect(config).toEqual({
       startDate: COUNTER_START_DEFAULT,
       targetDays: COUNTER_TARGET_DEFAULT,
+      dailyAmount: COUNTER_DAILY_DEFAULT,
     });
     expect(COUNTER_START_DEFAULT).toBe("2026-12-02");
     expect(COUNTER_TARGET_DEFAULT).toBe(1800);
@@ -103,5 +106,38 @@ describe("loadCounterConfig", () => {
 describe("ข้อล็อก schema", () => {
   it("DB_VERSION ยัง = 1 (AC ข้อ 6 — ไม่ bump, ไม่มี migration ใหม่)", () => {
     expect(DB_VERSION).toBe(1);
+  });
+});
+
+describe("counterMoney (รอบ delta — ตัวนับเงินจากตาราง)", () => {
+  const day4 = { dayNumber: 4, percent: 0, remaining: 1796 };
+
+  it("วันที่ N = N × เงิน/วัน — default 589: จ่ายแล้ว 2,356 / เหลือ 1,057,844 / รวม 1,060,200", () => {
+    expect(counterMoney(day4, 1800, 589)).toEqual({
+      paid: 4 * 589,
+      remaining: 1796 * 589,
+      total: 1800 * 589,
+    });
+    expect(1800 * 589).toBe(1_060_200);
+    expect(1796 * 589).toBe(1_057_844);
+  });
+
+  it("เกินเป้า → เหลือ 0 ไม่ติดลบ (จ่ายแล้วคงตามตาราง)", () => {
+    const stats = { dayNumber: 1801, percent: 100, remaining: 0 };
+    const money = counterMoney(stats, 1800, 589);
+    expect(money.paid).toBe(1801 * 589);
+    expect(money.remaining).toBe(0);
+    expect(money.total).toBe(1_060_200);
+  });
+
+  it("วันที่ 0 → จ่ายแล้ว 0", () => {
+    expect(counterMoney({ dayNumber: 0, percent: 0, remaining: 1800 }, 1800, 589).paid).toBe(0);
+  });
+
+  it("เงิน/วัน ไม่ถูกต้อง (0 / ติดลบ / NaN) → ใช้ default 589", () => {
+    expect(counterMoney(day4, 1800, 0).total).toBe(1_060_200);
+    expect(counterMoney(day4, 1800, -5).total).toBe(1_060_200);
+    expect(counterMoney(day4, 1800, NaN).total).toBe(1_060_200);
+    expect(COUNTER_DAILY_DEFAULT).toBe(589);
   });
 });
