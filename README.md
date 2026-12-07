@@ -1,7 +1,7 @@
 # Expense Tracker
 
 WebApp จดและวิเคราะห์/audit รายรับ-รายจ่ายส่วนตัว (ผู้ใช้คนเดียว)
-นิยามศัพท์และข้อตกลงของโดเมนดูที่ [GLOSSARY.md](./GLOSSARY.md)
+นิยามศัพท์และข้อตกลงของโดเมนดูที่ [CONTEXT.md](./CONTEXT.md)
 
 ## Stack
 

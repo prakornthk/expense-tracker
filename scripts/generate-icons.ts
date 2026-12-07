@@ -1,6 +1,6 @@
 /**
- * สร้างไอคอน PWA (PNG) จากพาเลตต์ Aurora — ไล่เฉดม่วง-น้ำเงิน-เขียว + สัญลักษณ์ +
- * เขียนด้วย pure Node (zlib) ไม่พึ่ง dependencies ภายนอก
+ * สร้างไอคอน PWA (PNG) จาก accent emerald (token set B) — ไล่เฉด #10b981 → #047857
+ * + เครื่องหมายบวกขาว เขียนด้วย pure Node (zlib) ไม่พึ่ง dependencies ภายนอก
  * รัน: npx tsx scripts/generate-icons.ts
  */
 import { deflateSync } from "node:zlib";
@@ -54,31 +54,10 @@ function encodePng(size: number, pixels: Uint8Array): Buffer {
   ]);
 }
 
-// oklch → srgb (Aurora: ม่วง → น้ำเงิน → เขียว ตามแนวทแยง)
-function oklchToRgb(L: number, C: number, Hdeg: number): [number, number, number] {
-  const h = (Hdeg * Math.PI) / 180;
-  const a = C * Math.cos(h);
-  const b = C * Math.sin(h);
-  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-  const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
-  const toGamma = (v: number) => {
-    const c = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
-    return Math.round(Math.min(255, Math.max(0, c * 255)));
-  };
-  return [
-    toGamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    toGamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    toGamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
-  ];
-}
-
+// emerald accent (token B): #10b981 → #047857 ตามแนวทแยง
 const GRADIENT_STOPS: { pos: number; rgb: [number, number, number] }[] = [
-  { pos: 0, rgb: oklchToRgb(0.52, 0.18, 300) },
-  { pos: 0.42, rgb: oklchToRgb(0.5, 0.17, 262) },
-  { pos: 0.68, rgb: oklchToRgb(0.55, 0.13, 215) },
-  { pos: 1, rgb: oklchToRgb(0.6, 0.14, 172) },
+  { pos: 0, rgb: [16, 185, 129] },
+  { pos: 1, rgb: [4, 120, 87] },
 ];
 
 function gradientAt(t: number): [number, number, number] {
