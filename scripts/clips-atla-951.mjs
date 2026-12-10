@@ -284,6 +284,27 @@ await clip("b3-capture-overlay-reduced", {
   },
 });
 
+// A — มาสคอต: วงจรครบ empty (หลับขด) → save → charging (สาย+ดาว) → idle หลังปิด overlay
+const mascotCycle = (p) =>
+  page2goto(p, "/ev").then(() => fillAll(p, "45.6")).then(() => saveEv(p)).then(() => p.waitForTimeout(2600));
+await clip("a1-mascot-empty-to-idle-light", { theme: "light", run: mascotCycle });
+await clip("a1-mascot-empty-to-idle-dark", { theme: "dark", run: mascotCycle });
+
+// A — มาสคอต charging ชัด ๆ (ปิด overlay ก่อนถ่าย) + reduced-motion นิ่ง
+const mascotCharging = (p) =>
+  page2goto(p, "/ev")
+    .then(() => fillAll(p, "45.6"))
+    .then(() => saveEv(p))
+    .then(() => p.waitForTimeout(500))
+    .then(() => p.mouse.click(195, 60))
+    .then(() => p.waitForTimeout(350));
+await shot("mascot-charging-light.png", "/ev", { theme: "light", run: mascotCharging });
+await shot("mascot-charging-dark.png", "/ev", { theme: "dark", run: mascotCharging });
+await shot("mascot-idle-reduced-light.png", "/ev", { theme: "light", seed: true, reduce: true });
+await shot("mascot-idle-reduced-dark.png", "/ev", { theme: "dark", seed: true, reduce: true });
+await shot("mascot-empty-reduced-light.png", "/ev", { theme: "light", reduce: true });
+await shot("mascot-empty-reduced-dark.png", "/ev", { theme: "dark", reduce: true });
+
 await browser.close();
 server.close();
 console.log("done");
