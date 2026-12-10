@@ -1,8 +1,9 @@
 "use client";
 
-import { History, Plus, RotateCcw, Search, SearchX, X } from "lucide-react";
+import { History, RotateCcw, Search, SearchX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PiggyEmpty } from "@/components/piggy-empty";
 import { SummaryCard } from "@/components/summary-card";
 import { TransactionRow } from "@/components/transaction-row";
 import { dateLabel } from "@/lib/format";
@@ -187,10 +188,8 @@ export default function ListPage() {
                 </p>
               </section>
             ) : (
-              <section className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-                <span className="flex size-24 items-center justify-center rounded-full bg-accent-soft">
-                  <Plus className="size-10 text-accent" strokeWidth={1.75} />
-                </span>
+              <section className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+                <PiggyEmpty />
                 <p className="text-xl font-bold">ยังไม่มีรายการ</p>
                 <p className="text-muted-foreground">
                   เริ่มจดรายรับ-รายจ่ายรายการแรกได้ที่แท็บ จด ด้านล่าง

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CalendarClock, CheckCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SuccessBurst } from "@/components/success-burst";
 import { formatBaht } from "@/lib/amount";
 import { todayBangkok } from "@/lib/datetime";
 import { dateLabel } from "@/lib/format";
@@ -65,6 +66,8 @@ export function QuickCapture({
   const [type, setType] = useState<TransactionType>("expense");
   const [text, setText] = useState("");
   const [saved, setSaved] = useState<QuickEntryResult | null>(null);
+  /** S1 — นับจำนวนครั้งที่บันทึกสำเร็จ เป็น key ให้อนิเมชั่นเล่นซ้ำทุกครั้ง (ATLA-948) */
+  const [burst, setBurst] = useState(0);
   const reduce = useReducedMotion();
   const today = todayBangkok();
 
@@ -77,6 +80,7 @@ export function QuickCapture({
       const result = await quickEntry(text, type);
       setSaved(result);
       setText("");
+      setBurst((b) => b + 1);
       onSaved(result);
     } catch (error) {
       if (error instanceof StoreError) toast.error(error.message);
@@ -85,7 +89,7 @@ export function QuickCapture({
   }
 
   return (
-    <section className="rounded-3xl border hairline bg-card p-5 shadow-sm">
+    <section className="relative overflow-hidden rounded-3xl border hairline bg-card p-5 shadow-sm">
       <h2 className="text-xl font-bold">จดรายการ</h2>
       <div className="mt-4">
         <TypeSegmented value={type} onChange={setType} />
@@ -136,6 +140,7 @@ export function QuickCapture({
       >
         บันทึก
       </button>
+      {burst > 0 ? <SuccessBurst key={burst} /> : null}
     </section>
   );
 }
