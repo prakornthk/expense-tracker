@@ -25,6 +25,9 @@ export const DEFAULT_VEHICLE_ID = "default";
 export const EV_WH_PER_KM_KEY = "ev.last_wh_per_km";
 export const EV_PRICE_PER_UNIT_KEY = "ev.last_price_per_unit";
 
+/** E5 (ATLA-950) — EV page dispatch หลังบันทึก session สำเร็จ (bottom nav ใช้ pulse ไอคอน EV) */
+export const EV_SESSION_SAVED_EVENT = "ev:session-saved";
+
 export class EvError extends Error {}
 
 export interface EvCost {
