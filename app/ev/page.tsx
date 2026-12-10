@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BatteryCharging,
   CalendarX2,
@@ -10,6 +11,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { BatteryCharge } from "@/components/battery-charge";
+import { useCountUp } from "@/components/count-up";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +31,7 @@ import {
   shiftMonth,
 } from "@/lib/datetime";
 import {
+  EV_SESSION_SAVED_EVENT,
   defaultChargeDate,
   deleteEvSession,
   evCost,
@@ -55,6 +59,53 @@ function fieldError(errors: EvFieldErrors, key: keyof EvFieldErrors, shown: bool
   return <p className="text-xs text-destructive">{message}</p>;
 }
 
+/** E2 (ATLA-950) — ตัวเลขคำนวณสด fade/slide สั้น ๆ ทุกครั้งที่ input เปลี่ยน — reduced-motion: แสดงค่าตรง */
+function LiveValue({ text, reduce }: { text: string; reduce: boolean }) {
+  if (reduce) return <>{text}</>;
+  return (
+    <motion.span
+      key={text}
+      className="inline-block"
+      initial={{ opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+    >
+      {text}
+    </motion.span>
+  );
+}
+
+/** E4 (ATLA-950) — ตัวเลขสรุปเดือน count-up ทุกครั้งที่สลับเดือน — reduced-motion: ค่าเต็มทันที */
+function MonthStat({
+  label,
+  value,
+  format,
+  suffix,
+  accent,
+}: {
+  label: string;
+  value: number;
+  format: (v: number) => string;
+  suffix?: string;
+  accent?: boolean;
+}) {
+  const display = useCountUp(value);
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className={`tnum text-2xl font-bold${accent ? " text-accent" : ""}`}>
+        {format(display)}
+        {suffix ? (
+          <>
+            {" "}
+            <span className="text-sm font-medium">{suffix}</span>
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
 /**
  * จอ EV (ATLA-947) — tab ที่ 5 แยกจากสมุดรายจ่ายสมบูรณ์ (มติ 2, 3)
  * ฟอร์ม 4 ช่อง + คำนวณสด + ประวัติ (ใหม่สุดบน ลบได้แก้ไม่ได้) + สรุปรายเดือน + export รูป 2 แบบ
@@ -72,6 +123,8 @@ export default function EvPage() {
   const [detail, setDetail] = useState<EvSessionRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EvSessionRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const reduce = Boolean(useReducedMotion());
 
   const reload = useCallback(async (activeMonth: string) => {
     const [all, inMonth] = await Promise.all([
@@ -113,6 +166,10 @@ export default function EvPage() {
     try {
       await saveEvSession(parsed);
       toast.success("บันทึก session แล้ว");
+      // E5 (ATLA-950) — บอก bottom nav ให้ pulse ไอคอน EV 1 ครั้ง
+      window.dispatchEvent(new CustomEvent(EV_SESSION_SAVED_EVENT));
+      // E1 (ATLA-950) — อนิเมชั่นแบตชาร์จบนฟอร์ม
+      setBurst((b) => b + 1);
       setKm("");
       setChargeDate(defaultChargeDate());
       setSubmitted(false);
@@ -193,8 +250,8 @@ export default function EvPage() {
         <h1 className="text-xl font-bold">ค่าเติมไฟ EV</h1>
       </header>
 
-      {/* ฟอร์ม 4 ช่อง + คำนวณสด (มติ 6, AC เพิ่มเติม 2) */}
-      <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+      {/* ฟอร์ม 4 ช่อง + คำนวณสด (มติ 6, AC เพิ่มเติม 2) — E1: overlay แบตชาร์จตอนบันทึกสำเร็จ */}
+      <section className="relative rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ev-km">ระยะทาง (กม.)</Label>
@@ -260,13 +317,21 @@ export default function EvPage() {
           <div className="flex flex-col items-center gap-0.5 rounded-2xl bg-accent-soft px-3 py-3">
             <span className="text-xs text-muted-foreground">พลังงานที่ใช้</span>
             <span className="tnum text-lg font-bold text-accent">
-              {live ? `${formatBaht(live.kwh, { decimals: true })} kWh` : "—"}
+              {live ? (
+                <LiveValue text={`${formatBaht(live.kwh, { decimals: true })} kWh`} reduce={reduce} />
+              ) : (
+                "—"
+              )}
             </span>
           </div>
           <div className="flex flex-col items-center gap-0.5 rounded-2xl bg-accent-soft px-3 py-3">
             <span className="text-xs text-muted-foreground">ค่าเติมไฟ</span>
             <span className="tnum text-lg font-bold text-accent">
-              {live ? `฿${formatBaht(live.baht, { decimals: true })}` : "—"}
+              {live ? (
+                <LiveValue text={`฿${formatBaht(live.baht, { decimals: true })}`} reduce={reduce} />
+              ) : (
+                "—"
+              )}
             </span>
           </div>
         </div>
@@ -277,6 +342,7 @@ export default function EvPage() {
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ค่า Wh/km และราคาต่อหน่วยล่าสุดจะถูกจำไว้เป็นค่าเริ่มต้นครั้งถัดไป
         </p>
+        {burst > 0 ? <BatteryCharge key={burst} /> : null}
       </section>
 
       {/* ประวัติ session — ใหม่สุดบน (มติ 7) */}
@@ -291,45 +357,61 @@ export default function EvPage() {
             <p className="text-muted-foreground">กรอกฟอร์มด้านบนเพื่อบันทึก session แรก</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            {sessions.map((session) => (
-              <div
-                key={session.id}
-                className="flex items-center gap-2 rounded-2xl border hairline bg-card px-4 py-3 shadow-sm"
-              >
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left"
-                  onClick={() => setDetail(session)}
-                  aria-label={`ดูรายละเอียด session ${dateLabelTh(session.charge_date)}`}
+          <div className="flex flex-col [&>*:last-child]:mb-0">
+            {/* E3 (ATLA-950) — แถววิ่งเข้า stagger สั้น / ลบแล้วหุบออกนุ่ม ๆ (layout animation) */}
+            <AnimatePresence initial={!reduce}>
+              {sessions.map((session, index) => (
+                <motion.div
+                  key={session.id}
+                  layout
+                  initial={reduce ? false : { opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    reduce
+                      ? undefined
+                      : { opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }
+                  }
+                  transition={{
+                    duration: 0.25,
+                    ease: "easeOut",
+                    delay: reduce ? 0 : Math.min(index * 0.05, 0.25),
+                  }}
+                  className="mb-2 flex items-center gap-2 overflow-hidden rounded-2xl border hairline bg-card px-4 py-3 shadow-sm"
                 >
-                  <span className="text-sm font-semibold">{dateLabelTh(session.charge_date)}</span>
-                  <span className="tnum text-xs text-muted-foreground">
-                    {formatBaht(session.km)} กม. • {formatBaht(session.kwh, { decimals: true })} kWh
-                  </span>
-                  <span className="tnum text-base font-bold text-accent">
-                    ฿{formatBaht(session.cost_baht, { decimals: true })}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-transform active:scale-95"
-                  onClick={() => void exportSessionCard(session)}
-                  disabled={busy}
-                  aria-label="ส่งออกรูปการ์ด session นี้"
-                >
-                  <Share2 className="size-4" strokeWidth={1.75} />
-                </button>
-                <button
-                  type="button"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-destructive transition-transform active:scale-95"
-                  onClick={() => setDeleteTarget(session)}
-                  aria-label="ลบ session นี้"
-                >
-                  <Trash2 className="size-4" strokeWidth={1.75} />
-                </button>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left"
+                    onClick={() => setDetail(session)}
+                    aria-label={`ดูรายละเอียด session ${dateLabelTh(session.charge_date)}`}
+                  >
+                    <span className="text-sm font-semibold">{dateLabelTh(session.charge_date)}</span>
+                    <span className="tnum text-xs text-muted-foreground">
+                      {formatBaht(session.km)} กม. • {formatBaht(session.kwh, { decimals: true })} kWh
+                    </span>
+                    <span className="tnum text-base font-bold text-accent">
+                      ฿{formatBaht(session.cost_baht, { decimals: true })}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-transform active:scale-95"
+                    onClick={() => void exportSessionCard(session)}
+                    disabled={busy}
+                    aria-label="ส่งออกรูปการ์ด session นี้"
+                  >
+                    <Share2 className="size-4" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full text-destructive transition-transform active:scale-95"
+                    onClick={() => setDeleteTarget(session)}
+                    aria-label="ลบ session นี้"
+                  >
+                    <Trash2 className="size-4" strokeWidth={1.75} />
+                  </button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </section>
@@ -371,29 +453,20 @@ export default function EvPage() {
           ) : (
             <>
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-center">
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm text-muted-foreground">จำนวนครั้ง</span>
-                  <span className="tnum text-2xl font-bold">{summary.count}</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm text-muted-foreground">ระยะทางรวม</span>
-                  <span className="tnum text-2xl font-bold">
-                    {formatBaht(summary.totalKm)} <span className="text-sm font-medium">กม.</span>
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm text-muted-foreground">พลังงานรวม</span>
-                  <span className="tnum text-2xl font-bold">
-                    {formatBaht(summary.totalKwh, { decimals: true })}{" "}
-                    <span className="text-sm font-medium">kWh</span>
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm text-muted-foreground">ค่าไฟรวม</span>
-                  <span className="tnum text-2xl font-bold text-accent">
-                    ฿{formatBaht(summary.totalBaht, { decimals: true })}
-                  </span>
-                </div>
+                <MonthStat label="จำนวนครั้ง" value={summary.count} format={(v) => formatBaht(Math.round(v))} />
+                <MonthStat label="ระยะทางรวม" value={summary.totalKm} format={(v) => formatBaht(v)} suffix="กม." />
+                <MonthStat
+                  label="พลังงานรวม"
+                  value={summary.totalKwh}
+                  format={(v) => formatBaht(v, { decimals: true })}
+                  suffix="kWh"
+                />
+                <MonthStat
+                  label="ค่าไฟรวม"
+                  value={summary.totalBaht}
+                  format={(v) => `฿${formatBaht(v, { decimals: true })}`}
+                  accent
+                />
               </div>
               <Button
                 variant="outline"

@@ -10,29 +10,13 @@
  */
 import type { CounterMoney, CounterStats } from "@/lib/counter";
 import { formatBaht } from "@/lib/amount";
-import { animate, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useCountUp } from "@/components/count-up";
+import { motion, useReducedMotion } from "framer-motion";
 
 const SIZE = 80;
 const STROKE = 8;
 const R = (SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * R;
-
-/** นับเลขขึ้น 0 → target ตอนข้อมูลมาถึง (S3) — reduced-motion: ค่าเต็มทันที */
-function useCountUp(target: number, duration = 0.9): number {
-  const reduce = useReducedMotion();
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (reduce) return;
-    const controls = animate(0, target, {
-      duration,
-      ease: "easeOut",
-      onUpdate: (v) => setValue(v),
-    });
-    return () => controls.stop();
-  }, [target, reduce, duration]);
-  return reduce ? target : value;
-}
 
 function MoneyStat({ label, value }: { label: string; value: number }) {
   const display = useCountUp(value);
