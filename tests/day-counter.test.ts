@@ -104,8 +104,8 @@ describe("loadCounterConfig", () => {
 });
 
 describe("ข้อล็อก schema", () => {
-  it("DB_VERSION ยัง = 1 (AC ข้อ 6 — ไม่ bump, ไม่มี migration ใหม่)", () => {
-    expect(DB_VERSION).toBe(1);
+  it("DB_VERSION = 2 (ATLA-947 bump — store ev_sessions + migrate ผ่าน snapshot บังคับ)", () => {
+    expect(DB_VERSION).toBe(2);
   });
 });
 
