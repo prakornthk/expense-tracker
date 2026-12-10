@@ -8,7 +8,7 @@
  */
 import { useReducedMotion } from "framer-motion";
 import { Lottie, type LottieHandle } from "lottie-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useLottieJson } from "@/components/lottie/use-lottie-json";
 
 /** เฟรมที่เหรียญพักบนช่องเงิน + ประกาย — ภาพนิ่งโหมด reduced-motion (fr 60, op 121) */
@@ -16,7 +16,8 @@ const IDLE_FRAME = 70;
 
 export function PiggyEmpty() {
   const reduce = useReducedMotion();
-  const data = useLottieJson(() => import("@/components/lottie/piggy.json"));
+  const loadPiggy = useCallback(() => import("@/components/lottie/piggy.json"), []);
+  const data = useLottieJson(loadPiggy);
   const player = useRef<LottieHandle | null>(null);
 
   useEffect(() => {

@@ -391,7 +391,7 @@ export default function EvPage() {
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">ระยะทางรวม</span>
                   <span className="tnum text-2xl font-bold">
-                    {formatBaht(Math.round(animTotalKm))}{" "}
+                    {formatBaht(animTotalKm)}{" "}
                     <span className="text-sm font-medium">กม.</span>
                   </span>
                 </div>
