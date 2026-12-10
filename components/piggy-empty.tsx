@@ -3,10 +3,11 @@
 /**
  * S2 — อนิเมชั่น idle กระปุกออมสิน แทน empty state เดิมที่นิ่ง (จอ รายการ, ATLA-948;
  * รอบ 2 ใช้ซ้ำ empty state ประวัติ EV) — เหรียญหล่นลงช่อง + ประกาย วนนุ่ม ๆ
+ * ATLA-951 audit: เพิ่ม entrance fade/scale นุ่ม ๆ ให้กระปุกโผล่พร้อมจังหวะการ์ดอื่น
  * JSON lazy-load ผ่าน hook กลาง (use-lottie-json)
  * prefers-reduced-motion: หยุดเป็นภาพนิ่งเฟรมที่เหรียญพักบนช่อง
  */
-import { useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Lottie, type LottieHandle } from "lottie-react";
 import { useCallback, useEffect, useRef } from "react";
 import { useLottieJson } from "@/components/lottie/use-lottie-json";
@@ -28,7 +29,13 @@ export function PiggyEmpty() {
   }, [reduce, data]);
 
   return (
-    <span className="block h-32 w-32" aria-hidden>
+    <motion.span
+      className="block h-32 w-32"
+      aria-hidden
+      initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+    >
       {data ? (
         <Lottie
           src={data}
@@ -38,6 +45,6 @@ export function PiggyEmpty() {
           className="h-full w-full"
         />
       ) : null}
-    </span>
+    </motion.span>
   );
 }

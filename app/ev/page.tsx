@@ -9,10 +9,10 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BatteryCharge } from "@/components/battery-charge";
 import { useCountUp } from "@/components/count-up";
+import { SaveConfirmOverlay, type SaveConfirmContent } from "@/components/save-confirm-overlay";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -123,7 +123,8 @@ export default function EvPage() {
   const [detail, setDetail] = useState<EvSessionRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EvSessionRow | null>(null);
   const [busy, setBusy] = useState(false);
-  const [burst, setBurst] = useState(0);
+  /** Submit overlay (ATLA-951 B) — session ที่เพิ่งเซฟ โชว์ kWh/บาท แทน burst เดิม */
+  const [savedSession, setSavedSession] = useState<EvSessionRow | null>(null);
   const reduce = Boolean(useReducedMotion());
 
   const reload = useCallback(async (activeMonth: string) => {
@@ -164,12 +165,11 @@ export default function EvPage() {
     if (!valid) return;
     setBusy(true);
     try {
-      await saveEvSession(parsed);
-      toast.success("บันทึก session แล้ว");
+      const row = await saveEvSession(parsed);
       // E5 (ATLA-950) — บอก bottom nav ให้ pulse ไอคอน EV 1 ครั้ง
       window.dispatchEvent(new CustomEvent(EV_SESSION_SAVED_EVENT));
-      // E1 (ATLA-950) — อนิเมชั่นแบตชาร์จบนฟอร์ม
-      setBurst((b) => b + 1);
+      // Submit overlay (ATLA-951 B) — เลย์เออร์ยืนยันเดียว แทน toast + burst เดิม
+      setSavedSession(row);
       setKm("");
       setChargeDate(defaultChargeDate());
       setSubmitted(false);
@@ -180,6 +180,28 @@ export default function EvPage() {
       setBusy(false);
     }
   }
+
+  const overlayContent: SaveConfirmContent | null = useMemo(() => {
+    if (!savedSession) return null;
+    return {
+      icon: BatteryCharging,
+      title: "บันทึก session แล้ว",
+      body: (
+        <>
+          <p className="tnum mt-1 text-2xl font-bold text-accent">
+            ฿{formatBaht(savedSession.cost_baht, { decimals: true })}
+          </p>
+          <p className="tnum mt-1 text-sm font-semibold">
+            {formatBaht(savedSession.kwh, { decimals: true })} kWh • {formatBaht(savedSession.km)} กม.
+          </p>
+          <p className="mt-2 inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+            {dateLabelTh(savedSession.charge_date)}
+          </p>
+        </>
+      ),
+    };
+  }, [savedSession]);
+  const dismissOverlay = useMemo(() => () => setSavedSession(null), []);
 
   const switchMonth = (delta: number) => {
     if (!month) return;
@@ -342,7 +364,6 @@ export default function EvPage() {
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ค่า Wh/km และราคาต่อหน่วยล่าสุดจะถูกจำไว้เป็นค่าเริ่มต้นครั้งถัดไป
         </p>
-        {burst > 0 ? <BatteryCharge key={burst} /> : null}
       </section>
 
       {/* ประวัติ session — ใหม่สุดบน (มติ 7) */}
@@ -481,6 +502,13 @@ export default function EvPage() {
           )}
         </div>
       </section>
+
+      {/* Submit overlay (ATLA-951 B) — ยืนยันบันทึกสไตล์เดียวกับจอ จด */}
+      <SaveConfirmOverlay
+        content={overlayContent}
+        onDismiss={dismissOverlay}
+        saveKey={savedSession?.id}
+      />
 
       {/* ดูรายละเอียด session — แก้ไม่ได้ (มติ 7) */}
       <Dialog open={detail !== null} onOpenChange={(open) => !open && setDetail(null)}>
