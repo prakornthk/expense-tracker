@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useCountUp } from "@/components/count-up";
+import { PiggyEmpty } from "@/components/piggy-empty";
+import { SuccessBurst } from "@/components/success-burst";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,6 +75,8 @@ export default function EvPage() {
   const [detail, setDetail] = useState<EvSessionRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EvSessionRow | null>(null);
   const [busy, setBusy] = useState(false);
+  // S-EV — นับจำนวนครั้งที่บันทึก session สำเร็จ เป็น key ให้อนิเมชั่นเล่นซ้ำทุกครั้ง (ATLA-948 รอบ 2)
+  const [burst, setBurst] = useState(0);
 
   const reload = useCallback(async (activeMonth: string) => {
     const [all, inMonth] = await Promise.all([
@@ -106,6 +111,14 @@ export default function EvPage() {
   // คำนวณสด (มติ 6) — แสดงเฉพาะเมื่อ input ผ่านทุกช่อง จึงไม่มีทางโชว์ติดลบ/NaN (AC เพิ่มเติม 2)
   const live = valid ? evCost(parsed.km, parsed.whPerKm, parsed.pricePerUnit) : null;
 
+  // สรุปเดือน + count-up (ATLA-948 รอบ 2) — คำนวณก่อน early-return เพื่อ hooks คงลำดับ
+  const summary =
+    month !== null && monthSessions !== null ? evMonthlySummary(month, monthSessions) : null;
+  const animCount = useCountUp(summary?.count ?? 0);
+  const animTotalKm = useCountUp(summary?.totalKm ?? 0);
+  const animTotalKwh = useCountUp(summary?.totalKwh ?? 0);
+  const animTotalBaht = useCountUp(summary?.totalBaht ?? 0);
+
   async function save() {
     setSubmitted(true);
     if (!valid) return;
@@ -116,6 +129,7 @@ export default function EvPage() {
       setKm("");
       setChargeDate(defaultChargeDate());
       setSubmitted(false);
+      setBurst((b) => b + 1);
       await reload(month!);
     } catch {
       toast.error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
@@ -145,11 +159,10 @@ export default function EvPage() {
   }
 
   async function exportMonthReport() {
-    if (!summary) return;
     setBusy(true);
     try {
-      const blob = await renderEvMonthlyReport(summary, dayGroups);
-      const result = await shareOrDownloadPng(blob, `ev-summary-${summary.month}.png`);
+      const blob = await renderEvMonthlyReport(monthSummary, dayGroups);
+      const result = await shareOrDownloadPng(blob, `ev-summary-${monthSummary.month}.png`);
       if (result === "downloaded") toast.success("ดาวน์โหลดรูปแล้ว");
     } catch {
       toast.error("สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
@@ -183,7 +196,8 @@ export default function EvPage() {
     );
   }
 
-  const summary = evMonthlySummary(month, monthSessions);
+  // ตรงนี้ month/monthSessions ไม่ null แล้ว — summary ?? จึงไม่มีทาง recompute (TS narrowing)
+  const monthSummary = summary ?? evMonthlySummary(month, monthSessions);
   const dayGroups = groupEvSessionsByDate(monthSessions);
 
   return (
@@ -193,8 +207,8 @@ export default function EvPage() {
         <h1 className="text-xl font-bold">ค่าเติมไฟ EV</h1>
       </header>
 
-      {/* ฟอร์ม 4 ช่อง + คำนวณสด (มติ 6, AC เพิ่มเติม 2) */}
-      <section className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+      {/* ฟอร์ม 4 ช่อง + คำนวณสด (มติ 6, AC เพิ่มเติม 2) + S-EV success burst (ATLA-948 รอบ 2) */}
+      <section className="relative overflow-hidden rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ev-km">ระยะทาง (กม.)</Label>
@@ -277,6 +291,7 @@ export default function EvPage() {
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ค่า Wh/km และราคาต่อหน่วยล่าสุดจะถูกจำไว้เป็นค่าเริ่มต้นครั้งถัดไป
         </p>
+        {burst > 0 ? <SuccessBurst key={burst} /> : null}
       </section>
 
       {/* ประวัติ session — ใหม่สุดบน (มติ 7) */}
@@ -284,9 +299,7 @@ export default function EvPage() {
         <h2 className="text-base font-bold">ประวัติ session</h2>
         {sessions.length === 0 ? (
           <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-            <span className="flex size-24 items-center justify-center rounded-full bg-accent-soft">
-              <BatteryCharging className="size-10 text-accent" strokeWidth={1.75} />
-            </span>
+            <PiggyEmpty />
             <p className="text-xl font-bold">ยังไม่มีรายการเติมไฟ</p>
             <p className="text-muted-foreground">กรอกฟอร์มด้านบนเพื่อบันทึก session แรก</p>
           </div>
@@ -360,7 +373,7 @@ export default function EvPage() {
           <h2 className="text-center text-sm text-muted-foreground">
             สรุปค่าเติมไฟเดือน {monthLabel(month)}
           </h2>
-          {summary.count === 0 ? (
+          {monthSummary.count === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
               <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft">
                 <CalendarX2 className="size-8 text-accent" strokeWidth={1.75} />
@@ -373,25 +386,26 @@ export default function EvPage() {
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-center">
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">จำนวนครั้ง</span>
-                  <span className="tnum text-2xl font-bold">{summary.count}</span>
+                  <span className="tnum text-2xl font-bold">{Math.round(animCount)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">ระยะทางรวม</span>
                   <span className="tnum text-2xl font-bold">
-                    {formatBaht(summary.totalKm)} <span className="text-sm font-medium">กม.</span>
+                    {formatBaht(Math.round(animTotalKm))}{" "}
+                    <span className="text-sm font-medium">กม.</span>
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">พลังงานรวม</span>
                   <span className="tnum text-2xl font-bold">
-                    {formatBaht(summary.totalKwh, { decimals: true })}{" "}
+                    {formatBaht(animTotalKwh, { decimals: true })}{" "}
                     <span className="text-sm font-medium">kWh</span>
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">ค่าไฟรวม</span>
                   <span className="tnum text-2xl font-bold text-accent">
-                    ฿{formatBaht(summary.totalBaht, { decimals: true })}
+                    ฿{formatBaht(animTotalBaht, { decimals: true })}
                   </span>
                 </div>
               </div>
