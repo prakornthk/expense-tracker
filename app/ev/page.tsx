@@ -389,7 +389,7 @@ export default function EvPage() {
           </div>
         </div>
 
-        <Button className="mt-4 w-full" onClick={() => void save()} disabled={busy}>
+        <Button className="mt-4 h-12 w-full text-base" onClick={() => void save()} disabled={busy}>
           บันทึก session
         </Button>
         <p className="mt-2 text-center text-xs text-muted-foreground">
