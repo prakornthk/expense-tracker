@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Database, List, PencilLine } from "lucide-react";
+import { BatteryCharging, ClipboardCheck, Database, List, PencilLine } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ const TABS = [
   { href: "/list", label: "รายการ", Icon: List },
   { href: "/review", label: "ทบทวน", Icon: ClipboardCheck },
   { href: "/data", label: "ข้อมูล", Icon: Database },
+  { href: "/ev", label: "EV", Icon: BatteryCharging },
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {

@@ -13,9 +13,9 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}\u{
 describe("bottom nav (ATLA-887)", () => {
   const nav = read("components/bottom-nav.tsx");
 
-  it("มีครบ 4 tab เรียง จด · รายการ · ทบทวน · ข้อมูล — ไอคอน lucide เท่านั้น", () => {
+  it("มีครบ 5 tab เรียง จด · รายการ · ทบทวน · ข้อมูล · EV — ไอคอน lucide เท่านั้น", () => {
     const labels = [...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
-    expect(labels).toEqual(["จด", "รายการ", "ทบทวน", "ข้อมูล"]);
+    expect(labels).toEqual(["จด", "รายการ", "ทบทวน", "ข้อมูล", "EV"]);
     expect(nav).toContain('from "lucide-react"');
     expect(nav).not.toMatch(EMOJI);
   });
@@ -46,6 +46,10 @@ describe("bottom nav (ATLA-887)", () => {
     const data = read("app/data/page.tsx");
     expect(data).not.toContain('aria-label="ย้อนกลับ"');
     expect(data).not.toMatch(/href="\//);
+
+    const ev = read("app/ev/page.tsx");
+    expect(ev).not.toContain('aria-label="ย้อนกลับ"');
+    expect(ev).not.toMatch(/href="\//);
   });
 
   it("ซ่อนบนจอ onboarding (ไม่อยู่ใน nav) และ edit (มี flow ปิดของตัวเอง)", () => {
@@ -59,6 +63,7 @@ describe("bottom nav (ATLA-887)", () => {
       "app/list/page.tsx",
       "app/review/page.tsx",
       "app/data/page.tsx",
+      "app/ev/page.tsx",
       "components/bottom-nav.tsx",
       "app/layout.tsx",
     ]) {

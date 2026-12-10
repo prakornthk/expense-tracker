@@ -4,12 +4,20 @@ import { CalendarX2, CheckCircle2, ChevronLeft, ChevronRight, Copy, Tags } from 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { TransactionRow } from "@/components/transaction-row";
+import { DayCounter } from "@/components/day-counter";
 import {
   CategoryCompareChart,
   CategoryExpenseChart,
   DailyExpenseChart,
 } from "@/components/review-charts";
 import { formatBaht } from "@/lib/amount";
+import {
+  counterMoney,
+  loadCounterConfig,
+  todayStats,
+  type CounterMoney,
+  type CounterStats,
+} from "@/lib/counter";
 import { currentMonthBangkok, monthLabel, shiftMonth } from "@/lib/datetime";
 import { listTransactionsByMonth, type TransactionWithCategory } from "@/lib/local-store";
 import {
@@ -60,6 +68,8 @@ export default function ReviewPage() {
   const [month, setMonth] = useState<string | null>(null);
   const [rows, setRows] = useState<TransactionWithCategory[] | null>(null);
   const [prevRows, setPrevRows] = useState<TransactionWithCategory[] | null>(null);
+  const [counter, setCounter] = useState<CounterStats | null>(null);
+  const [money, setMoney] = useState<CounterMoney | null>(null);
 
   const load = useCallback(async (target: string) => {
     const [current, prev] = await Promise.all([
@@ -74,6 +84,13 @@ export default function ReviewPage() {
   useEffect(() => {
     void (async () => {
       await load(currentMonthBangkok());
+    })();
+    // ตัวนับวันเป็นอิสระจากเดือนที่เลือก (AC ข้อ 5) — โหลดครั้งเดียวตอนเข้าจอ
+    void (async () => {
+      const config = await loadCounterConfig();
+      const stats = todayStats(config);
+      setCounter(stats);
+      setMoney(counterMoney(stats, config.targetDays, config.dailyAmount));
     })();
   }, [load]);
 
@@ -109,6 +126,9 @@ export default function ReviewPage() {
       <header className="flex items-center justify-center">
         <h1 className="text-xl font-bold">ทบทวนรายเดือน</h1>
       </header>
+
+      {/* ตัวนับวันส่วนตัว — ใต้ header เหนือ month switcher อิสระจากเดือนที่เลือก (ATLA-888) */}
+      <DayCounter stats={counter} money={money} />
 
       {month === null || !summary || !prevSummary || !diffs ? (
         <div className="flex flex-col gap-4" aria-hidden>
