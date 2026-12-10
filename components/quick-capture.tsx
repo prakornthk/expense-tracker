@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { CalendarClock, CheckCheck } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { SuccessBurst } from "@/components/success-burst";
+import { SaveConfirmOverlay, type SaveConfirmContent } from "@/components/save-confirm-overlay";
 import { formatBaht } from "@/lib/amount";
 import { todayBangkok } from "@/lib/datetime";
 import { dateLabel } from "@/lib/format";
@@ -66,9 +66,6 @@ export function QuickCapture({
   const [type, setType] = useState<TransactionType>("expense");
   const [text, setText] = useState("");
   const [saved, setSaved] = useState<QuickEntryResult | null>(null);
-  /** S1 — นับจำนวนครั้งที่บันทึกสำเร็จ เป็น key ให้อนิเมชั่นเล่นซ้ำทุกครั้ง (ATLA-948) */
-  const [burst, setBurst] = useState(0);
-  const reduce = useReducedMotion();
   const today = todayBangkok();
 
   async function save() {
@@ -80,13 +77,39 @@ export function QuickCapture({
       const result = await quickEntry(text, type);
       setSaved(result);
       setText("");
-      setBurst((b) => b + 1);
       onSaved(result);
     } catch (error) {
       if (error instanceof StoreError) toast.error(error.message);
       else toast.error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
     }
   }
+
+  /** Submit overlay (ATLA-951 B) — เลย์เออร์ยืนยันเดียวต่อการบันทึก แทนข้อความ inline + burst เดิม */
+  const overlayContent: SaveConfirmContent | null = useMemo(() => {
+    if (!saved) return null;
+    return {
+      icon: CheckCheck,
+      title: "บันทึกแล้ว",
+      body: (
+        <>
+          <p className="tnum mt-1 text-2xl font-bold text-accent">
+            ฿{formatBaht(saved.amount, { decimals: true })}
+          </p>
+          <p className="mt-1 truncate text-sm font-semibold">{saved.note ?? "รายการ"}</p>
+          <p className="mt-2 inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+            {saved.category_name ?? "ไม่มีหมวด"}
+          </p>
+          {saved.date !== today ? (
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <CalendarClock className="size-3.5" strokeWidth={1.75} aria-hidden />
+              จดไว้วัน {dateLabel(saved.date)}
+            </p>
+          ) : null}
+        </>
+      ),
+    };
+  }, [saved, today]);
+  const dismissOverlay = useMemo(() => () => setSaved(null), []);
 
   return (
     <section className="relative overflow-hidden rounded-3xl border hairline bg-card p-5 shadow-sm">
@@ -106,41 +129,18 @@ export function QuickCapture({
         aria-label="จดรายการบรรทัดเดียว เช่น 60 กาแฟ"
         className="mt-4 w-full rounded-2xl border hairline bg-muted px-4 py-4 text-lg text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring"
       />
-      <div className="mt-3 min-h-[28px]" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {saved ? (
-            <motion.p
-              key={saved.id}
-              initial={reduce ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="flex items-start gap-2.5 font-semibold text-accent"
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft">
-                <CheckCheck className="size-4 text-accent" strokeWidth={2.5} />
-              </span>
-              <span>
-                บันทึกแล้ว: {saved.note ?? "รายการ"} ฿{formatBaht(saved.amount, { decimals: true })} •{" "}
-                {saved.category_name ?? "ไม่มีหมวด"}
-                {saved.date !== today ? (
-                  <span className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-                    <CalendarClock className="size-3.5" strokeWidth={1.75} />
-                    จดไว้วัน {dateLabel(saved.date)}
-                  </span>
-                ) : null}
-              </span>
-            </motion.p>
-          ) : null}
-        </AnimatePresence>
-      </div>
       <button
         type="button"
         onClick={() => void save()}
-        className="mt-2 w-full rounded-full bg-primary py-4 text-center text-lg font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
+        className="mt-4 w-full rounded-full bg-primary py-4 text-center text-lg font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
       >
         บันทึก
       </button>
-      {burst > 0 ? <SuccessBurst key={burst} /> : null}
+      <SaveConfirmOverlay
+        content={overlayContent}
+        onDismiss={dismissOverlay}
+        saveKey={saved?.id}
+      />
     </section>
   );
 }

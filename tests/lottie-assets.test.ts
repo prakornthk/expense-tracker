@@ -3,23 +3,24 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Guard ไฟล์ Lottie ใน repo — 948 (S1/S2) + 950 (E1 แบตชาร์จ):
+ * Guard ไฟล์ Lottie ใน repo — ATLA-951 ลบ asset burst/แบตชาร์จที่เลิกใช้แล้ว
+ * (submit overlay ใหม่แทนที่) เหลือไฟล์ที่จอยังใช้จริง:
  * - ขนาด ≤ 100KB ต่อไฟล์ รวม ≤ ~300KB (ไม่พอง bundle)
  * - ไม่มี text layer (ty=5) — แอปไม่ฝังฟอนต์ในอนิเมชั่น
  * - ไม่มี image asset (p/u/e) — ไฟล์ต้อง vector ล้วน offline ได้
- * - ไฟล์ E1 (battery) ต้องจดที่มา/license ในไฟล์ (AC7 ATLA-950) — original vector
  * ตรวจทั้ง top-level layers และ precomp assets (layers ซ้อน)
  */
 const DIR = path.join(process.cwd(), "components", "lottie");
-const FILES = [
+const FILES = ["piggy.json"];
+const PER_FILE_MAX = 100 * 1024;
+const TOTAL_MAX = 300 * 1024;
+/** ไฟล์ที่ถูกแทนที่ด้วย submit overlay (ATLA-951 B) — ห้ามกลับมาอยู่ใน repo */
+const RETIRED = [
   "success-light.json",
   "success-dark.json",
-  "piggy.json",
   "battery-light.json",
   "battery-dark.json",
 ];
-const PER_FILE_MAX = 100 * 1024;
-const TOTAL_MAX = 300 * 1024;
 
 type LottieLayer = { ty: number };
 type LottieJson = {
@@ -41,17 +42,23 @@ function collectLayers(node: unknown, out: LottieLayer[]): void {
   }
 }
 
-describe("ไฟล์ Lottie ใน repo (948 + 950)", () => {
+describe("ไฟล์ Lottie ใน repo (เหลือไฟล์ที่ใช้จริงหลัง ATLA-951)", () => {
   const files = FILES.map((name) => ({
     name,
     raw: fs.readFileSync(path.join(DIR, name), "utf8"),
     json: JSON.parse(fs.readFileSync(path.join(DIR, name), "utf8")) as LottieJson,
   }));
 
-  it("มีไฟล์ครบทุกไฟล์ที่จอใช้ (S1 สองธีม + S2 idle + E1 แบตชาร์จสองธีม)", () => {
+  it("มีไฟล์ครบทุกไฟล์ที่จอใช้ (S2 idle กระปุก)", () => {
     for (const f of files) {
       expect(f.raw.length, f.name).toBeGreaterThan(0);
       expect(f.json.layers?.length, f.name).toBeGreaterThan(0);
+    }
+  });
+
+  it("asset burst/แบตชาร์จที่เลิกใช้ถูกลบออกจริง — ไม่กลับมา (ATLA-951 B)", () => {
+    for (const name of RETIRED) {
+      expect(fs.existsSync(path.join(DIR, name)), name).toBe(false);
     }
   });
 
@@ -77,16 +84,6 @@ describe("ไฟล์ Lottie ใน repo (948 + 950)", () => {
         expect(asset, `${f.name}: พบ image asset`).not.toHaveProperty("u");
         expect(asset, `${f.name}: พบ image asset`).not.toHaveProperty("e");
       }
-    }
-  });
-
-  it("ไฟล์แบตชาร์จ (E1, ATLA-950) จดที่มา/license ในไฟล์ — original ทั้งสองธีม", () => {
-    for (const name of ["battery-light.json", "battery-dark.json"]) {
-      const json = JSON.parse(fs.readFileSync(path.join(DIR, name), "utf8")) as LottieJson;
-      expect(json.license, name).toBeDefined();
-      expect(json.license?.type, name).toBe("original");
-      expect(json.license?.variant, name).toBe(name.includes("dark") ? "dark" : "light");
-      expect(String(json.license?.source), name).toContain("hand-authored");
     }
   });
 });

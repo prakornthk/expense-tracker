@@ -9,10 +9,11 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BatteryCharge } from "@/components/battery-charge";
+import { BatteryMascot, type MascotMode } from "@/components/battery-mascot";
 import { useCountUp } from "@/components/count-up";
+import { SaveConfirmOverlay, type SaveConfirmContent } from "@/components/save-confirm-overlay";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -123,7 +124,11 @@ export default function EvPage() {
   const [detail, setDetail] = useState<EvSessionRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EvSessionRow | null>(null);
   const [busy, setBusy] = useState(false);
-  const [burst, setBurst] = useState(0);
+  /** Submit overlay (ATLA-951 B) — session ที่เพิ่งเซฟ โชว์ kWh/บาท แทน burst เดิม */
+  const [savedSession, setSavedSession] = useState<EvSessionRow | null>(null);
+  /** มาสคอตสต็อต charging (ATLA-951 A) — เล่น ~1.5 วิ หลังบันทึกสำเร็จ แล้วกลับ idle; reduced-motion ข้ามทั้งหมด */
+  const [charging, setCharging] = useState(false);
+  const chargeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = Boolean(useReducedMotion());
 
   const reload = useCallback(async (activeMonth: string) => {
@@ -146,6 +151,9 @@ export default function EvPage() {
       await reload(currentMonthBangkok());
       setReady(true);
     })();
+    return () => {
+      if (chargeTimer.current) clearTimeout(chargeTimer.current);
+    };
   }, [reload]);
 
   const parsed = {
@@ -164,12 +172,17 @@ export default function EvPage() {
     if (!valid) return;
     setBusy(true);
     try {
-      await saveEvSession(parsed);
-      toast.success("บันทึก session แล้ว");
+      const row = await saveEvSession(parsed);
       // E5 (ATLA-950) — บอก bottom nav ให้ pulse ไอคอน EV 1 ครั้ง
       window.dispatchEvent(new CustomEvent(EV_SESSION_SAVED_EVENT));
-      // E1 (ATLA-950) — อนิเมชั่นแบตชาร์จบนฟอร์ม
-      setBurst((b) => b + 1);
+      // Submit overlay (ATLA-951 B) — เลย์เออร์ยืนยันเดียว แทน toast + burst เดิม
+      setSavedSession(row);
+      // มาสคอต (ATLA-951 A) — สายชาร์จปรากฏ + pose ชาร์จ ~1.5 วิ แล้วกลับ idle; reduced-motion ไม่เล่น
+      if (!reduce) {
+        setCharging(true);
+        if (chargeTimer.current) clearTimeout(chargeTimer.current);
+        chargeTimer.current = setTimeout(() => setCharging(false), 1500);
+      }
       setKm("");
       setChargeDate(defaultChargeDate());
       setSubmitted(false);
@@ -180,6 +193,28 @@ export default function EvPage() {
       setBusy(false);
     }
   }
+
+  const overlayContent: SaveConfirmContent | null = useMemo(() => {
+    if (!savedSession) return null;
+    return {
+      icon: BatteryCharging,
+      title: "บันทึก session แล้ว",
+      body: (
+        <>
+          <p className="tnum mt-1 text-2xl font-bold text-accent">
+            ฿{formatBaht(savedSession.cost_baht, { decimals: true })}
+          </p>
+          <p className="tnum mt-1 text-sm font-semibold">
+            {formatBaht(savedSession.kwh, { decimals: true })} kWh • {formatBaht(savedSession.km)} กม.
+          </p>
+          <p className="mt-2 inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+            {dateLabelTh(savedSession.charge_date)}
+          </p>
+        </>
+      ),
+    };
+  }, [savedSession]);
+  const dismissOverlay = useMemo(() => () => setSavedSession(null), []);
 
   const switchMonth = (delta: number) => {
     if (!month) return;
@@ -242,6 +277,8 @@ export default function EvPage() {
 
   const summary = evMonthlySummary(month, monthSessions);
   const dayGroups = groupEvSessionsByDate(monthSessions);
+  // มาสคอต 3 สต็อต (ATLA-951 A) — charging > empty (ประวัติว่าง = หลับขด) > idle
+  const mascotMode: MascotMode = charging ? "charging" : sessions.length === 0 ? "empty" : "idle";
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
@@ -249,6 +286,22 @@ export default function EvPage() {
         <BatteryCharging className="size-5 text-accent" strokeWidth={1.75} />
         <h1 className="text-xl font-bold">ค่าเติมไฟ EV</h1>
       </header>
+
+      {/* มาสคอตแบต 3 สต็อต (ATLA-951 A) — ช่องสูงคงที่ ไม่กระโดด layout ระหว่างสลับสต็อต */}
+      <section
+        aria-label="มาสคอตแบตเตอรี่"
+        className="flex h-[184px] flex-col items-center justify-center"
+      >
+        <div className="size-[132px]">
+          <BatteryMascot mode={mascotMode} reduce={reduce} />
+        </div>
+        {mascotMode === "empty" ? (
+          <>
+            <p className="mt-1 text-base font-bold">ยังไม่มีรายการเติมไฟ</p>
+            <p className="text-sm text-muted-foreground">กรอกฟอร์มด้านบนเพื่อบันทึก session แรก</p>
+          </>
+        ) : null}
+      </section>
 
       {/* ฟอร์ม 4 ช่อง + คำนวณสด (มติ 6, AC เพิ่มเติม 2) — E1: overlay แบตชาร์จตอนบันทึกสำเร็จ */}
       <section className="relative rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
@@ -342,21 +395,12 @@ export default function EvPage() {
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ค่า Wh/km และราคาต่อหน่วยล่าสุดจะถูกจำไว้เป็นค่าเริ่มต้นครั้งถัดไป
         </p>
-        {burst > 0 ? <BatteryCharge key={burst} /> : null}
       </section>
 
-      {/* ประวัติ session — ใหม่สุดบน (มติ 7) */}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-bold">ประวัติ session</h2>
-        {sessions.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-            <span className="flex size-24 items-center justify-center rounded-full bg-accent-soft">
-              <BatteryCharging className="size-10 text-accent" strokeWidth={1.75} />
-            </span>
-            <p className="text-xl font-bold">ยังไม่มีรายการเติมไฟ</p>
-            <p className="text-muted-foreground">กรอกฟอร์มด้านบนเพื่อบันทึก session แรก</p>
-          </div>
-        ) : (
+      {/* ประวัติ session — ใหม่สุดบน (มติ 7); ว่างซ่อนทั้งชุด — empty state เป็นมาสคอตหลับข้างบนแทน (ATLA-951 A) */}
+      {sessions.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-bold">ประวัติ session</h2>
           <div className="flex flex-col [&>*:last-child]:mb-0">
             {/* E3 (ATLA-950) — แถววิ่งเข้า stagger สั้น / ลบแล้วหุบออกนุ่ม ๆ (layout animation) */}
             <AnimatePresence initial={!reduce}>
@@ -413,8 +457,8 @@ export default function EvPage() {
               ))}
             </AnimatePresence>
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       {/* สรุปรายเดือน — เลื่อนย้อน/ถัดไปได้ (มติ 9) ยึดวันที่เติมไฟ (AC เพิ่มเติม 3) */}
       <section className="flex flex-col gap-3">
@@ -481,6 +525,13 @@ export default function EvPage() {
           )}
         </div>
       </section>
+
+      {/* Submit overlay (ATLA-951 B) — ยืนยันบันทึกสไตล์เดียวกับจอ จด */}
+      <SaveConfirmOverlay
+        content={overlayContent}
+        onDismiss={dismissOverlay}
+        saveKey={savedSession?.id}
+      />
 
       {/* ดูรายละเอียด session — แก้ไม่ได้ (มติ 7) */}
       <Dialog open={detail !== null} onOpenChange={(open) => !open && setDetail(null)}>
