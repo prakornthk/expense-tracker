@@ -126,7 +126,7 @@ export default function EvPage() {
   const [busy, setBusy] = useState(false);
   /** Submit overlay (ATLA-951 B) — session ที่เพิ่งเซฟ โชว์ kWh/บาท แทน burst เดิม */
   const [savedSession, setSavedSession] = useState<EvSessionRow | null>(null);
-  /** มาสคอตสต็อต charging (ATLA-951 A) — เล่น ~2 วิ หลังบันทึกสำเร็จ แล้วกลับ idle; reduced-motion ข้ามทั้งหมด */
+  /** มาสคอตสต็อต charging (ATLA-951 A) — เล่น ~1.5 วิ หลังบันทึกสำเร็จ แล้วกลับ idle; reduced-motion ข้ามทั้งหมด */
   const [charging, setCharging] = useState(false);
   const chargeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = Boolean(useReducedMotion());
@@ -177,11 +177,11 @@ export default function EvPage() {
       window.dispatchEvent(new CustomEvent(EV_SESSION_SAVED_EVENT));
       // Submit overlay (ATLA-951 B) — เลย์เออร์ยืนยันเดียว แทน toast + burst เดิม
       setSavedSession(row);
-      // มาสคอต (ATLA-951 A) — สายชาร์จปรากฏ + pose ชาร์จ ~2 วิ แล้วกลับ idle; reduced-motion ไม่เล่น
+      // มาสคอต (ATLA-951 A) — สายชาร์จปรากฏ + pose ชาร์จ ~1.5 วิ แล้วกลับ idle; reduced-motion ไม่เล่น
       if (!reduce) {
         setCharging(true);
         if (chargeTimer.current) clearTimeout(chargeTimer.current);
-        chargeTimer.current = setTimeout(() => setCharging(false), 2000);
+        chargeTimer.current = setTimeout(() => setCharging(false), 1500);
       }
       setKm("");
       setChargeDate(defaultChargeDate());

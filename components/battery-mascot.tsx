@@ -1,20 +1,21 @@
 "use client";
 
 /**
- * มาสคอตแบตเตอรี่ 3 สต็อต ประจำจอ EV (ATLA-951 ส่วน A) — Concept A ของ Design
- * (มติเจ้าของ 2026-12-10): ทรงกระบอกตัวนุ่ม มีหน้า มือ ขา
- * - Idle — ยืนเอียง แกว่งนุ่ม ๆ + กระพริบตา วนตลอด
- * - Charging — นอนราบ เสียบสาย ตาประกายดาว + ประกายระเบียบ (parent จับเวลา ~2 วิ แล้วกลับ idle)
- * - Empty — นอนขดหลับ หุบ (แทน empty state ประวัติ EV เดิม)
- * วาดเป็น SVG ในตัว — ขยับด้วย transform/scale/rotate/opacity ล้วน ไม่มี path-morph
- * palette ตามชีต (#047857 / #34d399 / #046e3b / #ecfdf5 / #111827) เดิมทั้ง light/dark
- * prefers-reduced-motion: ทุกสต็อตหยุดเป็น pose นิ่ง — charging ไม่เล่น (parent ส่ง idle แทน)
+ * มาสคอตแบตเตอรี่ 3 สต็อต ประจำจอ EV (ATLA-951 ส่วน A) — Concept B ชีต flat-vector รอบ 2
+ * (มติเจ้าของ 2026-12-10 21:58 แทนมติรอบแรก): แบตทรงตั้ง ขั้วบน ตาหลับยิ้ม (^^) มีแก้ม
+ * - Idle — ยืนตรง แกว่งนุ่ม ๆ วนตลอด
+ * - Charging — สายไฟเสียบซ้าย + ฟ้าผ่า + ประกาย ~1.5 วิ หลังบันทึก (parent จับเวลา) แล้วกลับ idle
+ * - Empty — นอนตะแคง ตาปิดหลับ zzz (แทน empty state ประวัติ EV เดิม)
+ * วาดตามชีตรอบ 2 ชิ้นต่อชิ้น (body/terminal/eyes/mouth/arms/feet/cable/bolt/sparkle/zzz) —
+ * ขยับด้วย transform/scale/rotate/opacity ล้วน ไม่มี gradient/เงา/path-morph
+ * palette ชีต: #047857 / #34d399 / #064e3b / #ecfdf5 / #ffffff / #111827 — เดิมทั้ง light/dark
+ * prefers-reduced-motion: ทุกสต็อตหยุดนิ่งเป็น pose — charging ไม่เล่น (parent ส่ง idle แทน)
  */
 import { AnimatePresence, motion } from "framer-motion";
 
 export type MascotMode = "idle" | "charging" | "empty";
 
-const OUTLINE = "#046e3b";
+const OUTLINE = "#064e3b";
 const BODY = "#34d399";
 const DEEP = "#047857";
 const MINT = "#ecfdf5";
@@ -22,214 +23,190 @@ const INK = "#111827";
 
 type PoseProps = { reduce: boolean };
 
-/* ---------- Idle — ยืนเอียง แกว่ง + กระพริบตา ---------- */
+/* ---------- Idle — ทรงตั้ง ตาหลับยิ้ม (^^) มีแก้ม ---------- */
 function IdlePose({ reduce }: PoseProps) {
   return (
-    <g transform="rotate(-10 80 130)">
-      <ellipse cx="80" cy="142" rx="36" ry="6.5" fill={DEEP} opacity={0.12} />
-      <motion.g
-        style={{ transformBox: "fill-box", originX: 0.5, originY: 1 }}
-        {...(reduce
-          ? {}
-          : {
-              animate: { rotate: [-4, 3.5, -4] },
-              transition: { duration: 2.8, repeat: Infinity, ease: "easeInOut" as const },
-            })}
-      >
-        {/* ขา */}
-        <rect x="57" y="128" width="15" height="11" rx="5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-        <rect x="88" y="128" width="15" height="11" rx="5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-        {/* ฝาบน */}
-        <rect x="66" y="15" width="28" height="14" rx="6" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-        {/* ตัว */}
-        <rect x="46" y="27" width="68" height="104" rx="20" fill={BODY} stroke={OUTLINE} strokeWidth={3.5} />
-        <clipPath id="m-idle-body">
-          <rect x="46" y="27" width="68" height="104" rx="20" />
-        </clipPath>
-        <g clipPath="url(#m-idle-body)">
-          <rect x="46" y="80" width="68" height="51" fill={DEEP} opacity={0.28} />
-          <path
-            d="M46 80 Q62 72 80 79 T114 77"
-            stroke={OUTLINE}
-            strokeWidth={2.5}
-            fill="none"
-            opacity={0.6}
-          />
-        </g>
-        {/* วาบแสง */}
-        <rect x="53" y="34" width="10" height="22" rx="5" fill={MINT} opacity={0.55} />
-        {/* มือ */}
-        <rect x="60" y="62" width="10" height="17" rx="5" fill={BODY} stroke={OUTLINE} strokeWidth={3} transform="rotate(18 65 70)" />
-        <rect x="90" y="62" width="10" height="17" rx="5" fill={BODY} stroke={OUTLINE} strokeWidth={3} transform="rotate(-18 95 70)" />
-        {/* หน้า — กระพริบตา */}
-        <motion.g
-          style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
-          {...(reduce
-            ? {}
-            : {
-                animate: { scaleY: [1, 1, 0.08, 1] },
-                transition: {
-                  duration: 3.6,
-                  repeat: Infinity,
-                  ease: "easeInOut" as const,
-                  times: [0, 0.9, 0.94, 1],
-                },
-              })}
-        >
-          <circle cx="70" cy="54" r="4.2" fill={INK} />
-          <circle cx="90" cy="54" r="4.2" fill={INK} />
-        </motion.g>
-        <path d="M74 64 Q80 69 86 64" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />
-      </motion.g>
-    </g>
+    <motion.g
+      style={{ transformBox: "fill-box", originX: 0.5, originY: 1 }}
+      {...(reduce
+        ? {}
+        : {
+            animate: { rotate: [-2.5, 2.5, -2.5] },
+            transition: { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const },
+          })}
+    >
+      {/* ขั้วบน */}
+      <rect x="69" y="14" width="22" height="12" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ตัว */}
+      <rect x="47" y="26" width="66" height="104" rx="22" fill="#ffffff" stroke={OUTLINE} strokeWidth={3.5} />
+      <clipPath id="mb-idle-body">
+        <rect x="47" y="26" width="66" height="104" rx="22" />
+      </clipPath>
+      {/* ระดับชาร์จ — ครึ่งล่างเขียนขอบคลื่น */}
+      <g clipPath="url(#mb-idle-body)">
+        <path d="M47 70 Q61 62 76 69 Q91 76 113 66 L113 130 L47 130 Z" fill={BODY} />
+      </g>
+      {/* ตาหลับยิ้ม (^^) */}
+      <path d="M63 49 Q67.5 43.5 72 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M88 49 Q92.5 43.5 97 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      {/* แก้ม */}
+      <circle cx="59" cy="55" r="4" fill={BODY} opacity={0.55} />
+      <circle cx="101" cy="55" r="4" fill={BODY} opacity={0.55} />
+      {/* ปากยิ้ม */}
+      <path d="M77 54 Q80 57.5 83 54" stroke={INK} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* แขน */}
+      <path d="M47 78 Q41 84 42 92" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M113 78 Q119 84 118 92" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* ขา */}
+      <rect x="61" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      <rect x="86" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+    </motion.g>
   );
 }
 
-/* ---------- Charging — นอนราบ เสียบสาย ตาประกายดาว ---------- */
-function Star({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
+/* ---------- ดาว 4 แฉกแบน (sparkle) ---------- */
+function Star({ cx, cy, r, fill, stroke }: { cx: number; cy: number; r: number; fill: string; stroke?: string }) {
   return (
     <path
-      d={`M${cx} ${cy - r} L${cx + r * 0.3} ${cy - r * 0.3} L${cx + r} ${cy} L${cx + r * 0.3} ${cy + r * 0.3} L${cx} ${cy + r} L${cx - r * 0.3} ${cy + r * 0.3} L${cx - r} ${cy} L${cx - r * 0.3} ${cy - r * 0.3} Z`}
+      d={`M${cx} ${cy - r} L${cx + r * 0.28} ${cy - r * 0.28} L${cx + r} ${cy} L${cx + r * 0.28} ${cy + r * 0.28} L${cx} ${cy + r} L${cx - r * 0.28} ${cy + r * 0.28} L${cx - r} ${cy} L${cx - r * 0.28} ${cy - r * 0.28} Z`}
       fill={fill}
+      stroke={stroke}
+      strokeWidth={stroke ? 1.5 : 0}
+      strokeLinejoin="round"
     />
   );
 }
 
+/* ---------- Charging — สายเสียบซ้าย + ฟ้าผ่า + ประกาย ---------- */
 function ChargingPose({ reduce }: PoseProps) {
   return (
     <motion.g
       {...(reduce
         ? {}
         : {
-            animate: { y: [0, -2.5, 0] },
+            animate: { y: [0, -2, 0] },
             transition: { duration: 0.9, repeat: Infinity, ease: "easeInOut" as const },
           })}
     >
-      <ellipse cx="84" cy="133" rx="52" ry="7" fill={DEEP} opacity={0.12} />
-      {/* ขา */}
-      <rect x="62" y="120" width="13" height="10" rx="4.5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-      <rect x="102" y="120" width="13" height="10" rx="4.5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-      {/* สายไฟ + ปลั๊ก + ฝาปลาย */}
-      <path d="M0 96 Q16 98 24 92" stroke={DEEP} strokeWidth={5} fill="none" strokeLinecap="round" />
-      <rect x="20" y="84" width="16" height="18" rx="4" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-      <rect x="34" y="78" width="12" height="30" rx="5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
-      {/* ตัวนอนราบ */}
-      <rect x="44" y="64" width="96" height="58" rx="22" fill={BODY} stroke={OUTLINE} strokeWidth={3.5} />
-      <clipPath id="m-charge-body">
-        <rect x="44" y="64" width="96" height="58" rx="22" />
+      {/* สายไฟ + ปลั๊ก — เลื่อนเข้าจากซ้ายตอนเข้าสต็อต */}
+      <motion.g
+        initial={reduce ? false : { opacity: 0, x: -8 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
+      >
+        <path d="M0 124 Q16 124 26 114 Q32 108 34 102" stroke={OUTLINE} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+        <rect x="34" y="92" width="13" height="12" rx="3" fill={DEEP} stroke={OUTLINE} strokeWidth={3} />
+      </motion.g>
+      {/* ขั้วบน */}
+      <rect x="69" y="14" width="22" height="12" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ตัว */}
+      <rect x="47" y="26" width="66" height="104" rx="22" fill="#ffffff" stroke={OUTLINE} strokeWidth={3.5} />
+      <clipPath id="mb-charge-body">
+        <rect x="47" y="26" width="66" height="104" rx="22" />
       </clipPath>
-      <g clipPath="url(#m-charge-body)">
-        <rect x="44" y="94" width="96" height="28" fill={DEEP} opacity={0.28} />
-        <path d="M44 94 Q66 87 92 93 T140 91" stroke={OUTLINE} strokeWidth={2.5} fill="none" opacity={0.6} />
+      <g clipPath="url(#mb-charge-body)">
+        <path d="M47 70 Q61 62 76 69 Q91 76 113 66 L113 130 L47 130 Z" fill={BODY} />
       </g>
-      {/* สัญลักษณ์ฟ้าผ่า */}
+      {/* ฟ้าผ่า */}
       <path
-        d="M84 70 L74 88 L81 88 L77 100 L91 84 L84 84 L90 70 Z"
-        fill={MINT}
-        stroke={OUTLINE}
-        strokeWidth={2}
+        d="M80 52 L67 74 L75 74 L71 90 L88 70 L80 70 L86 52 Z"
+        fill={OUTLINE}
         strokeLinejoin="round"
       />
-      {/* ตาประกายดาว */}
-      <g stroke={INK} strokeWidth={1.8} strokeLinejoin="round">
-        <Star cx={108} cy={84} r={7} fill="#ffffff" />
-        <Star cx={127} cy={84} r={7} fill="#ffffff" />
-      </g>
-      {/* ปากอิ่มใจ */}
-      <path d="M112 96 Q117.5 104 123 96 Z" fill={INK} />
-      {/* ประกายเหนือหัว */}
+      {/* ตาหลับยิ้ม (^^) */}
+      <path d="M63 49 Q67.5 43.5 72 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M88 49 Q92.5 43.5 97 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      {/* แก้ม */}
+      <circle cx="59" cy="55" r="4" fill={BODY} opacity={0.55} />
+      <circle cx="101" cy="55" r="4" fill={BODY} opacity={0.55} />
+      {/* ปากยิ้ม */}
+      <path d="M77 54 Q80 57.5 83 54" stroke={INK} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* แขน */}
+      <path d="M47 78 Q41 84 42 92" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M113 78 Q119 84 118 92" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* ขา */}
+      <rect x="61" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      <rect x="86" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ประกาย 3 จุดรอบขั้ว — pop วน */}
       <motion.g
         {...(reduce
           ? {}
           : {
               animate: { scale: [0.5, 1.15, 1], opacity: [0, 1, 0.9] },
-              transition: { duration: 1.3, repeat: Infinity, repeatDelay: 0.5, ease: "easeOut" as const },
+              transition: { duration: 1.2, repeat: Infinity, repeatDelay: 0.4, ease: "easeOut" as const },
             })}
         style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
       >
-        <Star cx={130} cy={44} r={9} fill={BODY} />
+        <Star cx={54} cy={28} r={5} fill={BODY} />
+      </motion.g>
+      <motion.g
+        {...(reduce
+          ? {}
+          : {
+              animate: { scale: [0.5, 1.15, 1], opacity: [0, 1, 0.9] },
+              transition: { duration: 1.2, repeat: Infinity, repeatDelay: 0.4, delay: 0.3, ease: "easeOut" as const },
+            })}
+        style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
+      >
+        <Star cx={110} cy={20} r={7} fill={MINT} stroke={OUTLINE} />
       </motion.g>
       <motion.g
         {...(reduce
           ? {}
           : {
               animate: { scale: [0.5, 1.1, 1], opacity: [0, 1, 0.9] },
-              transition: { duration: 1.3, repeat: Infinity, repeatDelay: 0.5, delay: 0.35, ease: "easeOut" as const },
+              transition: { duration: 1.2, repeat: Infinity, repeatDelay: 0.4, delay: 0.6, ease: "easeOut" as const },
             })}
         style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
       >
-        <Star cx={148} cy={58} r={5.5} fill={MINT} />
-      </motion.g>
-      <motion.g
-        {...(reduce
-          ? {}
-          : {
-              animate: { scale: [0.5, 1.1, 1], opacity: [0, 1, 0.9] },
-              transition: { duration: 1.3, repeat: Infinity, repeatDelay: 0.5, delay: 0.7, ease: "easeOut" as const },
-            })}
-        style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
-      >
-        <Star cx={112} cy={32} r={5} fill={DEEP} />
+        <Star cx={122} cy={36} r={4.5} fill={BODY} />
       </motion.g>
     </motion.g>
   );
 }
 
-/* ---------- Empty — นอนขดหลับหุบ ---------- */
+/* ---------- Empty — นอนตะแคง ตาปิด zzz ---------- */
 function EmptyPose({ reduce }: PoseProps) {
   return (
     <g>
-      <ellipse cx="80" cy="139" rx="44" ry="6.5" fill={DEEP} opacity={0.12} />
       <motion.g
         style={{ transformBox: "fill-box", originX: 0.5, originY: 1 }}
         {...(reduce
           ? {}
           : {
               animate: { scaleY: [1, 1.02, 1] },
-              transition: { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const },
+              transition: { duration: 3.4, repeat: Infinity, ease: "easeInOut" as const },
             })}
       >
-        {/* ตัวขด */}
-        <ellipse cx="80" cy="110" rx="46" ry="30" fill={BODY} stroke={OUTLINE} strokeWidth={3.5} />
-        <clipPath id="m-empty-body">
-          <ellipse cx="80" cy="110" rx="46" ry="30" />
+        {/* ขั้วมุมบนซ้ายของตัวที่นอนแล้ว */}
+        <rect x="18" y="68" width="15" height="11" rx="4.5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+        {/* ตัวนอนตะแคง */}
+        <rect x="24" y="78" width="112" height="54" rx="22" fill="#ffffff" stroke={OUTLINE} strokeWidth={3.5} />
+        <clipPath id="mb-empty-body">
+          <rect x="24" y="78" width="112" height="54" rx="22" />
         </clipPath>
-        <g clipPath="url(#m-empty-body)">
-          <rect x="34" y="118" width="92" height="22" fill={DEEP} opacity={0.28} />
-          <path d="M34 118 Q58 112 84 117 T126 116" stroke={OUTLINE} strokeWidth={2.5} fill="none" opacity={0.6} />
+        <g clipPath="url(#mb-empty-body)">
+          <path d="M24 106 Q40 100 56 105 Q72 110 88 105 Q104 100 136 106 L136 132 L24 132 Z" fill={BODY} />
         </g>
-        {/* ฝาหุบมุมข้าง */}
-        <rect x="40" y="86" width="15" height="13" rx="5.5" fill={DEEP} stroke={OUTLINE} strokeWidth={3} transform="rotate(-24 47 92)" />
-        {/* ตาปิดสนิท */}
-        <path d="M62 102 Q66 106 70 102" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />
-        <path d="M88 102 Q92 106 96 102" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+        {/* ตาปิดหลับ */}
+        <path d="M50 95 Q54 99 58 95" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+        <path d="M66 95 Q70 99 74 95" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+        {/* แก้ม */}
+        <circle cx="47" cy="100" r="3.5" fill={BODY} opacity={0.55} />
+        <circle cx="77" cy="100" r="3.5" fill={BODY} opacity={0.55} />
         {/* ปากหลับ */}
-        <circle cx="79" cy="112" r="1.8" fill={INK} />
-        {/* มือกอดท้อง */}
-        <rect x="70" y="118" width="18" height="9" rx="4.5" fill={BODY} stroke={OUTLINE} strokeWidth={2.5} />
+        <path d="M60 102 Q63 104.5 66 102" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />
+        {/* แขนกอดท้อง */}
+        <path d="M84 122 Q92 126 100 122" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+        {/* ขาปลายขวา */}
+        <rect x="112" y="129" width="11" height="9" rx="4" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+        <rect x="125" y="129" width="11" height="9" rx="4" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
       </motion.g>
       {/* zzz ลอย */}
       <motion.text
-        x={124}
-        y={78}
-        fontSize={17}
-        fontWeight={700}
-        fill={BODY}
-        stroke={DEEP}
-        strokeWidth={1}
-        {...(reduce
-          ? {}
-          : {
-              animate: { opacity: [0, 0.9, 0], y: [0, -7] },
-              transition: { duration: 2.4, repeat: Infinity, ease: "easeOut" as const, times: [0, 0.4, 1] },
-            })}
-      >
-        z
-      </motion.text>
-      <motion.text
-        x={136}
-        y={62}
-        fontSize={12}
+        x={118}
+        y={64}
+        fontSize={14}
         fontWeight={700}
         fill={BODY}
         stroke={DEEP}
@@ -237,11 +214,28 @@ function EmptyPose({ reduce }: PoseProps) {
         {...(reduce
           ? {}
           : {
-              animate: { opacity: [0, 0.9, 0], y: [0, -6] },
-              transition: { duration: 2.4, repeat: Infinity, ease: "easeOut" as const, times: [0, 0.4, 1], delay: 1.2 },
+              animate: { opacity: [0, 0.95, 0], y: [0, -6] },
+              transition: { duration: 2.4, repeat: Infinity, ease: "easeOut" as const, times: [0, 0.4, 1] },
             })}
       >
         z
+      </motion.text>
+      <motion.text
+        x={130}
+        y={48}
+        fontSize={19}
+        fontWeight={700}
+        fill={BODY}
+        stroke={DEEP}
+        strokeWidth={0.9}
+        {...(reduce
+          ? {}
+          : {
+              animate: { opacity: [0, 0.95, 0], y: [0, -7] },
+              transition: { duration: 2.4, repeat: Infinity, ease: "easeOut" as const, times: [0, 0.4, 1], delay: 1.2 },
+            })}
+      >
+        Z
       </motion.text>
     </g>
   );
@@ -267,7 +261,7 @@ export function BatteryMascot({
       <AnimatePresence mode="wait" initial={false}>
         <motion.g
           key={pose}
-          initial={{ opacity: 0, scale: 0.94 }}
+          initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: "easeOut" }}

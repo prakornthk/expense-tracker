@@ -3,18 +3,20 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Guard มาสคอตแบตเตอรี่ 3 สต็อต (ATLA-951 ส่วน A — Concept A):
+ * Guard มาสคอตแบตเตอรี่ 3 สต็อต (ATLA-951 ส่วน A — Concept B ชีต flat-vector รอบ 2,
+ * มติเจ้าของ 2026-12-10 21:58 แทนรอบแรก):
  * - ประจำจอ EV ตลอด (ช่องสูงคงที่ ไม่ดัน layout ไม่บังฟอร์ม/ประวัติ)
  * - SVG + Framer Motion ขยับด้วย transform/scale/rotate/opacity ล้วน — ไม่มี path-morph
- * - charging เล่นเมื่อบันทึกสำเร็จ ~2 วิ แล้วกลับ idle — reduced-motion ข้าม
- * - empty (ประวัติว่าง) แทน empty state เดิมของประวัติ — บล็อกเดิมถูกลบ
- * - palette ตามชีต · ไม่มี emoji (R14)
+ * - ตามชีตรอบ 2: ไม่มี gradient ไม่มีเงา (ellipse)
+ * - charging เล่นเมื่อบันทึกสำเร็จ ~1.5 วิ แล้วกลับ idle — reduced-motion ข้าม
+ * - empty (ประวัติว่าง นอนตะแคง zzz) แทน empty state เดิมของประวัติ — บล็อกเดิมถูกลบ
+ * - palette ตามชีตรอบ 2 · ไม่มี emoji (R14)
  */
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/u;
-const ALLOWED_KEYS = ["rotate", "scale", "opacity", "y", "scaleY"];
+const ALLOWED_KEYS = ["rotate", "scale", "opacity", "x", "y", "scaleY"];
 
-describe("มาสคอตแบตเตอรี่ (ATLA-951 ส่วน A)", () => {
+describe("มาสคอตแบตเตอรี่ (ATLA-951 ส่วน A — Concept B รอบ 2)", () => {
   const mascot = read("components/battery-mascot.tsx");
   const ev = read("app/ev/page.tsx");
 
@@ -44,9 +46,14 @@ describe("มาสคอตแบตเตอรี่ (ATLA-951 ส่วน A
     expect(mascot).not.toMatch(/animate: \{[^}]*\bwidth|\bheight:/);
   });
 
-  it("charging เล่นเมื่อบันทึกสำเร็จ ~2 วิ — reduced-motion ข้ามทั้งกลไกและตัวมาสคอต", () => {
+  it("ตามชีต flat-vector รอบ 2 — ไม่มี gradient และไม่มีเงา (ellipse)", () => {
+    expect(mascot).not.toMatch(/LinearGradient|RadialGradient|filter=/);
+    expect(mascot).not.toMatch(/<ellipse/);
+  });
+
+  it("charging เล่นเมื่อบันทึกสำเร็จ ~1.5 วิ — reduced-motion ข้ามทั้งกลไกและตัวมาสคอต", () => {
     expect(ev).toMatch(/if \(!reduce\) \{\s*\n\s*setCharging\(true\)/);
-    expect(ev).toMatch(/setTimeout\(\(\) => setCharging\(false\), 2000\)/);
+    expect(ev).toMatch(/setTimeout\(\(\) => setCharging\(false\), 1500\)/);
     expect(mascot).toMatch(/reduce && mode === "charging" \? "idle" : mode/);
   });
 
@@ -56,8 +63,8 @@ describe("มาสคอตแบตเตอรี่ (ATLA-951 ส่วน A
     expect(ev).toMatch(/sessions\.length > 0 \?/);
   });
 
-  it("palette ตามชีต Concept A — เดิมทั้ง light/dark", () => {
-    for (const hex of ["#047857", "#34d399", "#046e3b", "#ecfdf5", "#111827"]) {
+  it("palette ตามชีตรอบ 2 — เดิมทั้ง light/dark", () => {
+    for (const hex of ["#047857", "#34d399", "#064e3b", "#ecfdf5", "#111827"]) {
       expect(mascot).toContain(hex);
     }
   });
