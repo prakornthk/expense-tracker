@@ -1,7 +1,7 @@
 /**
- * Screenshot + video critique ATLA-948 — อนิเมชั่น 3 จุด (S1 save / S2 empty / S3 count-up)
+ * Screenshot + video critique ATLA-948 รอบ 2 — S1 ตัวย่อใหม่ + EV (บันทึก/empty/count-up)
  * ใช้: 1) npm run build  2) node scripts/screenshot-atla-948.mjs
- * อัด clip ตอนอนิเมชั่นเล่นจริง light+dark (R15) + ภาพนิ่งประกอบ
+ * อัด clip ตอนอนิเมชั่นเล่นจริง light+dark (R15 — ส่ง Mika verify ก่อน gate)
  */
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
@@ -91,17 +91,14 @@ async function saveBurst(page, text) {
   await page.getByRole("button", { name: "บันทึก" }).click();
 }
 
-// S2 — จอ รายการ ว่าง: กระปุก idle วน (อัด 1+ รอบ)
-await clip("s2-empty-light", "/list", "light", async (page) => {
-  await page.getByText("ยังไม่มีรายการ").waitFor();
-  await page.waitForTimeout(3200);
-});
-await clip("s2-empty-dark", "/list", "dark", async (page) => {
-  await page.getByText("ยังไม่มีรายการ").waitFor();
-  await page.waitForTimeout(3200);
-});
+async function saveEv(page) {
+  await page.getByLabel("ระยะทาง (กม.)").fill("45.6");
+  await page.getByLabel("ประสิทธิภาพ (Wh/km)").fill("150");
+  await page.getByLabel("ราคาไฟ (บาท/หน่วย)").fill("4.2");
+  await page.getByRole("button", { name: "บันทึก session" }).click();
+}
 
-// S1 — จอ จด: บันทึก 2 ครั้ง แสดงว่าเล่นทุกครั้ง + ภาพตอน burst เล่นครั้งแรก
+// S1 — จอ จด: เช็คตัวย่อใหม่ (70% + มุมมน) เล่นทุกครั้งที่บันทึก
 await clip("s1-save-light", "/", "light", async (page) => {
   await page.getByLabel("จดรายการบรรทัดเดียว เช่น 60 กาแฟ").waitFor();
   await saveBurst(page, SAVE_1);
@@ -121,33 +118,60 @@ await clip("s1-save-dark", "/", "dark", async (page) => {
   await page.waitForTimeout(1900);
 });
 
-// S3 — จอ ทบทวน: ตัวนับวันวงวาดตัวเอง + count-up ตอนเข้าหน้า
-await clip("s3-counter-light", "/review", "light", async (page) => {
-  await page.getByText("ตัวนับวัน").waitFor();
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: join(SHOTS, "s3-counter-mid-light.png") });
-  await page.waitForTimeout(1400);
+// EV — จอ ค่าเติมไฟ: บันทึก session → burst บนฟอร์ม + count-up สรุปเดือนตามหลัง
+await clip("ev-save-light", "/ev", "light", async (page) => {
+  await page.getByLabel("ระยะทาง (กม.)").waitFor();
+  await saveEv(page);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(SHOTS, "ev-burst-mid-light.png") });
+  await page.waitForTimeout(2800);
 });
-await clip("s3-counter-dark", "/review", "dark", async (page) => {
-  await page.getByText("ตัวนับวัน").waitFor();
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: join(SHOTS, "s3-counter-mid-dark.png") });
-  await page.waitForTimeout(1400);
+await clip("ev-save-dark", "/ev", "dark", async (page) => {
+  await page.getByLabel("ระยะทาง (กม.)").waitFor();
+  await saveEv(page);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(SHOTS, "ev-burst-mid-dark.png") });
+  await page.waitForTimeout(2800);
 });
 
-// ภาพนิ่งหลังอนิเมชั่นจบ — สภาพจริงหลังบันทึก / empty / ทบทวน
-await shot("/list", "light", "after-list-empty-light");
-await shot("/list", "dark", "after-list-empty-dark");
-await shot("/", "light", "after-save-light", async (page) => {
-  await saveBurst(page, "120 ค่าเดินทาง");
-  await page.waitForTimeout(2400);
+// EV — count-up สรุปเดือน: กดบันทึกแล้วเลื่อนลงสุดทันที ให้ตัวเลขวิ่งอยู่ในเฟรม
+// (label ค่าไฟรวมอยู่ใน viewport ครึ่งจระเข้แล้ว scrollIntoViewIfNeeded จึงไม่เลื่อน — ใช้ scrollTo ตรง ๆ)
+await clip("ev-count-light", "/ev", "light", async (page) => {
+  await page.getByLabel("ระยะทาง (กม.)").waitFor();
+  await saveEv(page);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: join(SHOTS, "ev-count-mid-light.png") });
+  await page.waitForTimeout(1800);
 });
-await shot("/", "dark", "after-save-dark", async (page) => {
-  await saveBurst(page, "120 ค่าเดินทาง");
-  await page.waitForTimeout(2400);
+await clip("ev-count-dark", "/ev", "dark", async (page) => {
+  await page.getByLabel("ระยะทาง (กม.)").waitFor();
+  await saveEv(page);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: join(SHOTS, "ev-count-mid-dark.png") });
+  await page.waitForTimeout(1800);
 });
-await shot("/review", "light", "after-review-light");
-await shot("/review", "dark", "after-review-dark");
+
+// EV — ประวัติว่าง: กระปุก idle วน (state แรกเข้า ยังไม่มี session)
+await clip("ev-empty-light", "/ev", "light", async (page) => {
+  await page.getByText("ยังไม่มีรายการเติมไฟ").waitFor();
+  await page.waitForTimeout(3200);
+});
+await clip("ev-empty-dark", "/ev", "dark", async (page) => {
+  await page.getByText("ยังไม่มีรายการเติมไฟ").waitFor();
+  await page.waitForTimeout(3200);
+});
+
+// ภาพนิ่งหลังอนิเมชั่นจบ — EV หลังบันทึก (ฟอร์ม/ประวัติ/สรุปเดือนครบ)
+await shot("/ev", "light", "ev-after-save-light", async (page) => {
+  await saveEv(page);
+  await page.waitForTimeout(2800);
+});
+await shot("/ev", "dark", "ev-after-save-dark", async (page) => {
+  await saveEv(page);
+  await page.waitForTimeout(2800);
+});
 
 // recordVideo ทำ context.close()/browser.close() ค้างใน environment นี้ —
 // saveAs คัดลอกไฟล์จนเสร็จแล้ว จึงปิดแบบบังคับได้ไม่กระทบไฟล์
