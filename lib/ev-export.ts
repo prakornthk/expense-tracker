@@ -180,7 +180,7 @@ export async function renderEvSessionCard(session: EvSessionRow): Promise<Blob> 
 
 const MAX_DAY_ROWS = 12;
 
-/** รายงาน PNG 1000×1400 — สรุป 4 ช่อง + รายวัน (จัดกลุ่มตามวันที่เติมไฟ) */
+/** รายงาน PNG สรุป 4 ช่อง + รายวัน (จัดกลุ่มตามวันที่เติมไฟ) — สูง dynamic ตามจำนวนวัน */
 export async function renderEvMonthlyReport(
   summary: EvMonthlySummary,
   dayGroups: EvDayGroup[]
@@ -189,13 +189,23 @@ export async function renderEvMonthlyReport(
   const W = 1000;
   const extra = Math.max(0, dayGroups.length - MAX_DAY_ROWS);
   const visible = dayGroups.slice(0, MAX_DAY_ROWS);
-  const H = 620 + visible.length * 96 + (extra > 0 ? 120 : 60);
+
+  // ความสูง canvas ไล่จาก flow เนื้อหาจริง — ค่าคงที่เดิม (620 + n*96 + 60/120) ต่ำกว่า
+  // ตำแหน่งวาดจริง ~108px ทำให้ footer watermark ทับหัวตารางรายวันตอนเนื้อหาสั้น
+  // และแถวสุดท้าย/โน้ต "อีก N วัน" ล้นขอบล่างถูกตัด
+  const M = 48;
+  const boxH = 168;
+  const dailyTop = M + 220 + boxH * 2 + 28 + 96;
+  const rowsEnd = dailyTop + visible.length * 96;
+  const lastContentBaseline = visible.length
+    ? Math.max(dailyTop + (visible.length - 1) * 96 + 52, extra > 0 ? rowsEnd + 36 : 0)
+    : dailyTop + 24;
+  const H = lastContentBaseline + 72 + M + 44;
   const { canvas, ctx } = createCanvas(W, H);
 
   ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, W, H);
 
-  const M = 48;
   ctx.fillStyle = t.card;
   roundRect(ctx, M, M, W - M * 2, H - M * 2, 48);
   ctx.fill();
@@ -221,7 +231,6 @@ export async function renderEvMonthlyReport(
     { label: "ค่าไฟรวม", value: `฿${formatBaht(summary.totalBaht, { decimals: true })}` },
   ];
   const boxW = (W - M * 2 - 72 - 36) / 2;
-  const boxH = 168;
   for (let i = 0; i < stats.length; i += 1) {
     const x = M + 56 + (i % 2) * (boxW + 36);
     const y = M + 220 + Math.floor(i / 2) * (boxH + 28);
@@ -238,7 +247,7 @@ export async function renderEvMonthlyReport(
   }
 
   // รายวัน (วันที่เติมไฟ)
-  let y = M + 220 + boxH * 2 + 28 + 96;
+  let y = dailyTop;
   ctx.textAlign = "left";
   ctx.font = await fontSpec(600, 34);
   ctx.fillStyle = t.fg;
