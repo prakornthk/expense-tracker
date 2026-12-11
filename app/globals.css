@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * มติเจ้าของ 2026-11-29 (ATLA-811): weight ลดลงหนึ่งระดับทั้งชุด — ปรับจุดเดียวที่นี่
+ * โดย remap utility ของ Tailwind แทนการแกะ class กระจายในไฟล์:
+ * font-bold 700→600, font-semibold 600→500, font-medium 500→400
+ * (อยู่หลัง @import ใน layer เดียวกัน — เอาชนะค่าเดิมด้วยลำดับ source)
+ */
+@layer utilities {
+  .font-bold {
+    font-weight: 600;
+  }
+  .font-semibold {
+    font-weight: 500;
+  }
+  .font-medium {
+    font-weight: 400;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Token ตัวแปร B (bright + emerald) — ค่า hex ตามมติล็อก (ATLA-811 S3, ทางการจาก ATLA-640)
+ * income ใช้ค่าเดียวกับ accent, focus ring = accent ทึบ 28% (light) / 38% (dark)
+ */
+/*
+ * เขียวฝั่ง light = emerald-700 #047857 (ATLA-822 polish): income/accent/primary
+ * เดิม #059669 ชน white ได้แค่ 3.77:1 (chip 3.32:1) — ต่ำกว่า WCAG AA
+ * #047857: บนขาว 5.48:1, บน accent-soft #d1fae5 4.86:1, ขาวบนตัวเอง 5.48:1 — ผ่านหมด
+ * (dark ใช้ #34d399 เดิม — ผ่านสบายอยู่แล้ว)
+ */
+:root {
+  --background: #f5f6f5;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0ef;
+  --secondary-foreground: #374151;
+  --muted: #eef0ef;
+  --muted-foreground: #6b7280;
+  --accent: #047857;
+  --accent-foreground: #ffffff;
+  --accent-soft: #d1fae5;
+  --income: #047857;
+  --expense: #111827;
+  --destructive: #dc2626;
+  --border: #e4e7e5;
+  --input: #e4e7e5;
+  --ring: rgba(4, 120, 87, 0.28);
+  --radius: 1rem;
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #18181b;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
+  --primary: #34d399;
+  --primary-foreground: #09090b;
+  --secondary: #232326;
+  --secondary-foreground: #d4d4d8;
+  --muted: #232326;
+  --muted-foreground: #a1a1aa;
+  --accent: #34d399;
+  --accent-foreground: #09090b;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --income: #34d399;
+  --expense: #f4f4f5;
+  --destructive: #f87171;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: rgba(52, 211, 153, 0.38);
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  /*
+   * PWA standalone บนจอ notch / Dynamic Island (ผลทดสอบจริง iPhone 17 Pro Max,
+   * ATLA-811): viewport-fit=cover + black-translucent ทำให้เนื้อหาวิ่งใต้ status
+   * bar — เผื่อ safe-area ที่ body จุดเดียวครอบทุกจอ ในเบราว์เซอร์ปกติ env() = 0
+   * จึงเป็นกลาง ไม่ต้อง hardcode ค่า inset ต่อรุ่น
+   */
+  padding-top: max(env(safe-area-inset-top), 0px);
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+/*
+ * บาร์นำทางล่าง (ATLA-887) — เผื่อ safe-area ล่างที่ตัวบาร์เอง คู่กับ viewport-fit=cover
+ * (แพทเทิร์นเดียวกับ body/toast) — เบราว์เซอร์ปกติ env() = 0 จึงเหลือ padding ปกติ
+ */
+.bottom-nav {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+/* ตัวเลขจำนวนเงินทุกที่ — tabular-nums (กติกางานช่าง W2) */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* จำนวนเงิน THB: ฿ จางกว่าตัวเลข — ตัวเลขเป็นพระเอก */
+.amount-symbol {
+  color: var(--muted-foreground);
+  font-weight: var(--weight-amount-symbol, 500);
+}
+
+/* hairline เดียวทั้งโปรเจกต์ — ครอบลูกด้วย (divide-y ของ Tailwind v4 ใส่ border บนลูก
+ * ซึ่ง default border-color = currentColor จึงต้องบังคับสีให้ทั้งชั้นลูก) */
+.hairline {
+  border-color: var(--border);
+}
+
+.hairline > * {
+  border-color: var(--border);
+}
+
+/* skeleton shimmer (สถานะโหลด — ห้าม spinner เต็มจอ) */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    var(--secondary) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
