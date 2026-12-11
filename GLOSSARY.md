@@ -1,4 +1,4 @@
-# CONTEXT — นิยามศัพท์ของ Expense Tracker
+# GLOSSARY — นิยามศัพท์ของ Expense Tracker
 
 เอกสารอรรถาธรรม (domain glossary) ของแอป — ทุกโค้ด ทุก UI ทุก schema ต้องใช้ศัพท์ตรงตามนิยามนี้
 ต้นทาง: spec ของโครงการ Expense Tracker v1 (grill-with-docs กับเจ้าของ 2026-11-08)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-/** การ์ด 2 — ตัวเลขจอทบทวน: นิยามตายตัวตาม CONTEXT.md (รายการซ้ำ, ตกหมวด, เทียบเดือนก่อน) */
+/** การ์ด 2 — ตัวเลขจอทบทวน: นิยามตายตัวตาม GLOSSARY.md (รายการซ้ำ, ตกหมวด, เทียบเดือนก่อน) */
 import {
   categoryCompareBars,
   categoryExpenseBars,
@@ -32,7 +32,7 @@ function reviewRow(overrides: Partial<TransactionWithCategory> = {}): Transactio
   };
 }
 
-describe("ตัวเลขการทบทวน (การ์ด 2 — นิยามตายตัว CONTEXT.md)", () => {
+describe("ตัวเลขการทบทวน (การ์ด 2 — นิยามตายตัว GLOSSARY.md)", () => {
   it("summarizeMonth — รับ/จ่าย/สุทธิ/จำนวน ไม่ตกหลักทศนิยม", () => {
     const rows = [
       reviewRow({ amount: 45.5, type: "expense" }),
