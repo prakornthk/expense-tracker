@@ -1,5 +1,5 @@
 -- 001_init.sql — schema แรกของ Expense Tracker v1 (stage 1)
--- สกุลเงิน THB เท่านั้น, เขตเวลา Asia/Bangkok (ดู CONTEXT.md)
+-- สกุลเงิน THB เท่านั้น, เขตเวลา Asia/Bangkok (ดู GLOSSARY.md)
 
 CREATE TABLE categories (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,4 +1,4 @@
-# CONTEXT — นิยามศัพท์ของ Expense Tracker
+# GLOSSARY — นิยามศัพท์ของ Expense Tracker
 
 เอกสารอรรถาธรรม (domain glossary) ของแอป — ทุกโค้ด ทุก UI ทุก schema ต้องใช้ศัพท์ตรงตามนิยามนี้
 ต้นทาง: spec ของโครงการ Expense Tracker v1 (grill-with-docs กับเจ้าของ 2026-11-08)
@@ -62,5 +62,5 @@
 
 - **สกุลเงิน**: THB อย่างเดียว
 - **เขตเวลา**: Asia/Bangkok ทุกอย่าง (วันที่รายการ, สรุปเดือน)
-- **ผู้ใช้**: คนเดียว — login ด้วย password เดี่ยวจาก env (`AUTH_PASSWORD`)
+- **ผู้ใช้**: คนเดียว ไม่มีบัญชี ไม่มี login — ข้อมูลทั้งหมดอยู่ในเครื่องผู้ใช้เท่านั้น (ADR-0002, ADR-0003)
 - **`payment_method`**: column nullable ใน `transactions` เก็บไว้ให้ phase ถัดไป (วิธีจ่าย เงินสด/โอน/บัตร) — **ห้ามแสดงใน UI ใด ๆ ของ v1**

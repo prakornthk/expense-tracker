@@ -6,9 +6,10 @@ export const COUNTER_START_KEY = "counter_start_date";
 export const COUNTER_TARGET_KEY = "counter_target_days";
 export const COUNTER_DAILY_KEY = "counter_daily_amount";
 
-export const COUNTER_START_DEFAULT = "2026-12-02";
-export const COUNTER_TARGET_DEFAULT = 1800;
-export const COUNTER_DAILY_DEFAULT = 589;
+// ค่า generic เท่านั้น — ห้ามใส่ค่า config จริงของผู้ใช้ตรงนี้ (โค้ดเป็น public ตั้งแต่ ATLA-981)
+export const COUNTER_START_DEFAULT = "2026-12-01";
+export const COUNTER_TARGET_DEFAULT = 365;
+export const COUNTER_DAILY_DEFAULT = 300;
 
 export interface CounterStats {
   dayNumber: number;

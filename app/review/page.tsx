@@ -62,7 +62,7 @@ function diffColor(diff: MonthDiff): string {
   return "text-muted-foreground";
 }
 
-/** จอทบทวนรายเดือน (การ์ด 2 — ตามนิยาม "การทบทวน" CONTEXT.md:45-48) — กราฟ SVG เขียนเอง ไม่มี drill-down */
+/** จอทบทวนรายเดือน (การ์ด 2 — ตามนิยาม "การทบทวน" GLOSSARY.md:45-48) — กราฟ SVG เขียนเอง ไม่มี drill-down */
 export default function ReviewPage() {
   const router = useRouter();
   const [month, setMonth] = useState<string | null>(null);
