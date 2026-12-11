@@ -45,7 +45,7 @@ ADR-0001 วางโครง native companion app ที่ยังผูก�
 
 **ไม่ทำ / เปลี่ยนจาก ADR-0001:**
 - **โมเดล companion/sync ยกเลิก** — ADR-0001 ข้อ "Offline queue … sync ขึ้น API เดิม" และ "เว็บ money.quantumatr.com อยู่ต่อ" ไม่ใช้ต่อใน v1 ของแอป (เว็บยัง deploy ค้างไว้จนกว่าจะปิดจริง แต่แอปไม่พูดกับมัน)
-- NiSK **หยุด (stop) ไม่ลบ** — backup DB เก็บไว้บน server (`/home/quantum-deploy/backups/expense-tracker-2026-11-11.db`) เผื่อย้อน — การลบ container/ข้อมูลเป็นมติแยกของเจ้าของ
+- NiSK **หยุด (stop) ไม่ลบ** — backup DB เก็บไว้บน server (`/home/<deploy-user>/backups/expense-tracker-2026-11-11.db`) เผื่อย้อน — การลบ container/ข้อมูลเป็นมติแยกของเจ้าของ
 - v1.2 หัวข้อยกเลิก (recurring/วิธีจ่าย/streak) ยังอยู่ backlog เดิม — เพิ่ม offline sync ลงในรายการที่ไม่ต้องทำอีกต่อไป
 
 **ความเสี่ยงที่ยอมรับ:**
