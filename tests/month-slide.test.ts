@@ -48,6 +48,15 @@ describe("สไลด์เลื่อนเดือน (ATLA-998 กลุ�
     expect(ev).toMatch(/monthKey=\{month\} direction=\{direction\}/);
   });
 
+  it("/review ตั้งเดือน sync ก่อนโหลด — กดรัวสะสมจบที่เดือนล่าสุดที่กด (แบบเดียวกับ /ev)", () => {
+    expect(review).toMatch(
+      /const next = shiftMonth\(month, delta\);\s*\n\s*setDirection\(delta > 0 \? 1 : -1\);\s*\n\s*setMonth\(next\);/
+    );
+    expect(ev).toMatch(
+      /const next = shiftMonth\(month, delta\);\s*\n\s*monthRef\.current = next;\s*\n\s*setMonth\(next\);/
+    );
+  });
+
   it("เลื่อนเดือนไม่เล่น grow-in กราฟซ้ำ — วาดครั้งแรกเข้าจอเท่านั้น (กลุ่ม 2)", () => {
     expect(review).toMatch(/chartsDrawn/);
     expect(review).toMatch(/growIn = !chartsDrawn/);

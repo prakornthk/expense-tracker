@@ -116,7 +116,7 @@ export function CategoryExpenseChart({
                 style={{ originX: 0 }}
                 initial={reduce || !growIn ? false : { scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ ...BAR_GROW, delay: i * BAR_STAGGER }}
+                transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) }}
                 className={`${categoryFillClass(bar.name)} ${isSelected ? "stroke-accent" : ""}`}
                 strokeWidth={isSelected ? 1.5 : 0}
               />
@@ -319,7 +319,7 @@ export function CategoryCompareChart({
                   style={{ originX: 0 }}
                   initial={reduce || !growIn ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ ...BAR_GROW, delay: i * BAR_STAGGER }}
+                  transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) }}
                   className={`${fill} ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />
@@ -334,7 +334,7 @@ export function CategoryCompareChart({
                   style={{ originX: 0 }}
                   initial={reduce || !growIn ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ ...BAR_GROW, delay: i * BAR_STAGGER + 0.06 }}
+                  transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) + 0.06 }}
                   className={`${fill} opacity-40 ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />

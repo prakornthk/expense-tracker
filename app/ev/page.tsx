@@ -42,6 +42,7 @@ import {
   listEvSessions,
   listEvSessionsByMonth,
   loadEvDefaults,
+  restoreEvSession,
   saveEvSession,
   validateEvInput,
   type EvFieldErrors,
@@ -138,6 +139,8 @@ export default function EvPage() {
   /** ทิศสไลด์เดือน (ATLA-998 กลุ่ม 1) + กดรัว: โหลดชุดล่าสุดชนะ */
   const [direction, setDirection] = useState<MonthDirection>(1);
   const reloadSeq = useRef(0);
+  /** เดือนปัจจุบันแบบ sync — undo คืนแถวแล้ว reload เดือนล่าสุดเสมอ แม้สลับเดือนระหว่าง window */
+  const monthRef = useRef<string | null>(null);
   /** ลบ session จากแถว/ดีเทล + หน้าต่าง undo 5s (ATLA-998 กลุ่ม 3 · ADR-0005 แทน dialog ยืนยันเดิม) */
   const { pending, schedule, undo } = useUndoDelete();
   const reduce = Boolean(useReducedMotion());
@@ -160,6 +163,7 @@ export default function EvPage() {
       if (defaults.whPerKm !== null) setWhPerKm(String(defaults.whPerKm));
       if (defaults.pricePerUnit !== null) setPricePerUnit(String(defaults.pricePerUnit));
       setChargeDate(today);
+      monthRef.current = currentMonthBangkok();
       setMonth(currentMonthBangkok());
       await reload(currentMonthBangkok());
       setReady(true);
@@ -241,28 +245,32 @@ export default function EvPage() {
     if (!month) return;
     setDirection(delta > 0 ? 1 : -1);
     const next = shiftMonth(month, delta);
+    monthRef.current = next;
     setMonth(next);
     void reload(next);
   };
 
-  /** ลบ session — ซ่อนจาก UI ทันที (ยุบด้วย exit animation เดิมของแถว) + มาสคอตเศร้าแวบ ≤ 0.6s
-   *  + หน้าต่าง undo 5s ก่อนลบจริง (ATLA-998 กลุ่ม 3 · ADR-0005 แทน dialog ยืนยันเดิม มติ 7) */
+  /** ลบ session — ตัดออกจาก UI ทันที (ยุบด้วย exit animation เดิมของแถว) + มาสคอตเศร้าแวบ ≤ 0.6s
+   *  ลบจริงใน DB ตั้งแต่กด = refresh กลาง window แล้วแถวไม่กลับ (ATLA-998 กลุ่ม 3 · ADR-0005
+   *  แทน dialog ยืนยันเดิม มติ 7) · เลิกทำภายใน 5s คืนแถวเดิมด้วย id เดิมแล้ว reload มุมมองล่าสุด */
   function removeSession(session: EvSessionRow) {
     setDetail(null);
     setSad(true);
     if (sadTimer.current) clearTimeout(sadTimer.current);
     sadTimer.current = setTimeout(() => setSad(false), 600);
+    setSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
+    setMonthSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
     schedule({
       id: String(session.id),
       label: `ลบ "${dateLabelTh(session.charge_date)}" • ฿${formatBaht(session.cost_baht, { decimals: true })} แล้ว`,
-      undo: () => {},
       commit: () => {
         if (session.id === undefined) return;
-        void deleteEvSession(session.id).then((deleted) => {
-          if (!deleted) return;
-          setSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
-          setMonthSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
-        });
+        void deleteEvSession(session.id);
+      },
+      undo: () => {
+        const activeMonth = monthRef.current;
+        if (activeMonth === null) return;
+        void restoreEvSession(session).then(() => reload(activeMonth));
       },
     });
   }
@@ -306,9 +314,6 @@ export default function EvPage() {
 
   const summary = evMonthlySummary(month, monthSessions);
   const dayGroups = groupEvSessionsByDate(monthSessions);
-  const pendingIds = new Set(pending.map((entry) => entry.id));
-  // รายการที่อยู่ในหน้าต่าง undo ถูกซ่อนออกจาก UI ทันที (ยังไม่ลบจริงจนครบ 5s — ADR-0005)
-  const visibleSessions = sessions.filter((session) => !pendingIds.has(String(session.id)));
   // มาสคอต 5 สต็อต (ATLA-951 A + ATLA-998) — charging > cheer (เชียร์ครั้งเดียวตอนชาร์จเสร็จ)
   //  > sad (เศร้าแวบตอนลบ) > empty (ประวัติว่าง = หลับขด) > idle
   const mascotMode: MascotMode = charging
@@ -439,14 +444,14 @@ export default function EvPage() {
       </section>
 
       {/* ประวัติ session — ใหม่สุดบน (มติ 7); ว่างซ่อนทั้งชุด — empty state เป็นมาสคอตหลับข้างบนแทน (ATLA-951 A) */}
-      {visibleSessions.length > 0 ? (
+      {sessions.length > 0 ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-bold">ประวัติ session</h2>
           <div className="flex flex-col [&>*:last-child]:mb-0">
             {/* E3 (ATLA-950) — แถววิ่งเข้า stagger สั้น / ลบแล้วหุบออกนุ่ม ๆ (layout animation)
                 (ATLA-998 กลุ่ม 3 — หุบ 0.25s คือ collapse ของการลบ; undo โผล่กลับด้วย entrance เดิม) */}
             <AnimatePresence initial={!reduce}>
-              {visibleSessions.map((session, index) => (
+              {sessions.map((session, index) => (
                 <motion.div
                   key={session.id}
                   layout
@@ -604,7 +609,7 @@ export default function EvPage() {
         </DialogContent>
       </Dialog>
 
-      {/* หน้าต่าง undo หลังลบ (ATLA-998 กลุ่ม 3 · ADR-0005) — โผล่ทันที ค้าง 5s แล้วลบจริง */}
+      {/* หน้าต่าง undo หลังลบ (ATLA-998 กลุ่ม 3 · ADR-0005) — โผล่ทันที ค้าง 5s คืนแถวเดิมได้ */}
       <UndoBar entry={pending.at(-1) ?? null} onUndo={() => undo()} />
     </main>
   );

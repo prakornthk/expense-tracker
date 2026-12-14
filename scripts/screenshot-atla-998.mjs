@@ -174,5 +174,38 @@ await page.screenshot({ path: join(SHOTS, "998-ev-light-delete-undo.png") });
 await page.close();
 console.log("saved 998-ev-light-sad.png + 998-ev-light-delete-undo.png");
 
+// ---------- dark set (รีวิว QA: critique ต้องมี dark ครบ /list + /ev อย่างน้อยอย่างละ 1) ----------
+
+// /list dark — กดลบแถว: ยุบ + undo bar
+page = await openPage("/list", "dark");
+await page.click('button[aria-label^="ลบ"]');
+await page.waitForTimeout(400);
+await page.screenshot({ path: join(SHOTS, "998-list-dark-undo.png") });
+await page.close();
+console.log("saved 998-list-dark-undo.png");
+
+// /ev dark — บันทึก: save overlay ยิ้ม + mascot charging ต่อ cheer; แล้วลบแถว: sad + undo bar
+page = await openPage("/ev", "dark");
+await page.fill("#ev-km", "45.6");
+await page.fill("#ev-wh", "150");
+await page.fill("#ev-price", "4.2");
+await page.getByRole("button", { name: "บันทึก session" }).click();
+await page.waitForTimeout(550);
+await page.screenshot({ path: join(SHOTS, "998-ev-dark-save-smile.png") });
+await page.waitForTimeout(1250); // ~1.8s — mascot อยู่ช่วง cheer 0.9s
+await page.screenshot({ path: join(SHOTS, "998-ev-dark-cheer.png") });
+await page.waitForTimeout(700); // ให้ cheer จบก่อน (~2.5s > 2.4s) — ไม่งั้น sad ถูก cheer บัง
+await page.click('button[aria-label="ลบ session นี้"]');
+await page.waitForTimeout(250);
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(150);
+await page.screenshot({ path: join(SHOTS, "998-ev-dark-sad.png") });
+await page.waitForTimeout(500);
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await page.waitForTimeout(250);
+await page.screenshot({ path: join(SHOTS, "998-ev-dark-delete-undo.png") });
+await page.close();
+console.log("saved 998-ev-dark-save-smile.png + 998-ev-dark-cheer.png + 998-ev-dark-sad.png + 998-ev-dark-delete-undo.png");
+
 await browser.close();
 server.close();

@@ -19,11 +19,13 @@ describe("กราฟวาดเอง + tick-up + empty state (ATLA-998 ก�
   const review = read("app/review/page.tsx");
   const overlay = read("components/save-confirm-overlay.tsx");
 
-  it("กลุ่ม 2 — แท่งโต 0.3s + stagger 0.025s (cap 0.5s = รวม ≤ 0.8s กราฟรายวัน)", () => {
+  it("กลุ่ม 2 — แท่งโต 0.3s + stagger 0.025s (cap 0.5s ทุกจุด = รวม ≤ 0.8s ทุกกราฟ)", () => {
     expect(charts).toMatch(/BAR_GROW = \{ duration: 0\.3, ease: "easeOut" as const \}/);
     expect(charts).toMatch(/BAR_STAGGER = 0\.025/);
     expect(charts).toMatch(/BAR_STAGGER_CAP = 0\.5/);
-    expect(charts).toMatch(/Math\.min\(i \* BAR_STAGGER, BAR_STAGGER_CAP\)/);
+    // 4 จุด: รายจ่ายตามหมวด + รายวัน + เทียบเดือน (แท่งปัจจุบัน/ก่อนหน้า) — ไม่มีจุด raw i * BAR_STAGGER
+    expect([...charts.matchAll(/Math\.min\(i \* BAR_STAGGER, BAR_STAGGER_CAP\)/g)].length).toBe(4);
+    expect(charts).not.toMatch(/delay: i \* BAR_STAGGER/);
   });
 
   it("กลุ่ม 2 — grow-in เฉพาะเข้าจอครั้งแรก · reduce/slide ซ้ำไม่วาดใหม่", () => {
@@ -45,6 +47,12 @@ describe("กราฟวาดเอง + tick-up + empty state (ATLA-998 ก�
     expect(review).toContain("PiggyEmpty");
     expect(review).toContain("ไม่มีรายการในเดือนนี้");
     expect(review).not.toContain("CalendarX2");
+  });
+
+  it("กลุ่ม 2 — mark วาดแล้วเมื่อจากเดือนที่กราฟแสดงจริงเท่านั้น (เข้าจอครั้งแรกที่เดือนว่างต้องยัง grow-in)", () => {
+    expect(review).toMatch(
+      /if \(summary !== null && summary\.count > 0\) setChartsDrawn\(true\);/
+    );
   });
 
   it("มาสคอตจุดที่ 1 — ยิ้ม badge เข้าภายใน 0.45s (delay 0.12 + 0.28)", () => {

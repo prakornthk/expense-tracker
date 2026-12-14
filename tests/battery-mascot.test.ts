@@ -75,7 +75,7 @@ describe("มาสคอตแบตเตอรี่ (ATLA-951 ส่วน A
   it("empty แทน empty state เดิมของประวัติ — บล็อกไอคอนวงกลมเดิมถูกลบ", () => {
     expect(ev).toContain("ยังไม่มีรายการเติมไฟ");
     expect(ev).not.toMatch(/size-24/);
-    expect(ev).toMatch(/visibleSessions\.length > 0 \?/);
+    expect(ev).toMatch(/sessions\.length > 0 \?/);
   });
 
   it("palette ตามชีตรอบ 2 — เดิมทั้ง light/dark", () => {

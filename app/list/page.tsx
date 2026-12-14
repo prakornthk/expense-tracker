@@ -19,12 +19,18 @@ import {
 import {
   deleteTransaction,
   listTransactionsByMonth,
+  restoreTransaction,
   todaySummary,
   type TodaySummary,
   type TransactionWithCategory,
 } from "@/lib/local-store";
 
 const MONTHS_KEY = "list.months";
+
+/** ลำดับเดิมของ list: วันใหม่ก่อนเก่า แล้ว id ใหม่ก่อนเก่า (ใช้ทั้งตอนโหลดและตอน undo คืนแถว) */
+function newestFirst(a: TransactionWithCategory, b: TransactionWithCategory): number {
+  return b.date.localeCompare(a.date) || b.id - a.id;
+}
 
 function isMonth(value: string): boolean {
   return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
@@ -71,14 +77,13 @@ export default function ListPage() {
   const [summary, setSummary] = useState<TodaySummary | null>(null);
   const [query, setQuery] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
-  /** ลบจากแถว + หน้าต่าง undo 5s (ATLA-998 กลุ่ม 3 · ADR-0005) — ลบจริงเมื่อหมดเวลาเท่านั้น */
+  /** ลบจากแถว + หน้าต่าง undo 5s (ATLA-998 กลุ่ม 3 · ADR-0005) — ลบจริงตั้งแต่กด เลิกทำคืนแถวเดิม */
   const { pending, schedule, undo } = useUndoDelete();
   const reduce = Boolean(useReducedMotion());
-  const pendingIds = useMemo(() => new Set(pending.map((entry) => entry.id)), [pending]);
 
   const loadMonths = useCallback(async (list: string[]) => {
     const loaded = await Promise.all(list.map((m) => listTransactionsByMonth(m)));
-    const merged = loaded.flat().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const merged = loaded.flat().sort(newestFirst);
     setRows(merged);
     setSummary(await todaySummary());
   }, []);
@@ -122,25 +127,30 @@ export default function ListPage() {
     const filtered = query.trim() ? rows.filter((tx) => matchesSearch(tx, query)) : rows;
     const byDate = new Map<string, TransactionWithCategory[]>();
     for (const tx of filtered) {
-      if (pendingIds.has(String(tx.id))) continue;
       const list = byDate.get(tx.date) ?? [];
       list.push(tx);
       byDate.set(tx.date, list);
     }
     return [...byDate.entries()].map(([date, txs]) => ({ date, txs }));
-  }, [rows, query, pendingIds]);
+  }, [rows, query]);
 
-  /** กดลบจากแถว — ซ่อนทันที (ยุบด้วย exit animation) + ตั้งเวลา 5s; ครบเวลาลบจริง (ADR-0005) */
+  /** กดลบจากแถว — ตัดออกจาก UI ทันที (ยุบด้วย exit animation) พร้อมลบจริงใน DB;
+   *  ลบจริงตั้งแต่กด = refresh กลาง window แล้วแถวไม่กลับ (ADR-0005) · เลิกทำภายใน 5s คืนแถวเดิม */
   const removeTx = useCallback(
     (tx: TransactionWithCategory) => {
+      setRows((cur) => (cur ? cur.filter((r) => r.id !== tx.id) : cur));
+      void todaySummary().then(setSummary);
       schedule({
         id: String(tx.id),
         label: `ลบ "${tx.note ?? (tx.type === "income" ? "รายรับ" : "รายจ่าย")}" • ฿${formatBaht(tx.amount, { decimals: true })} แล้ว`,
-        undo: () => {},
         commit: () => {
-          void deleteTransaction(tx.id).then(async (deleted) => {
-            if (!deleted) return;
-            setRows((cur) => (cur ? cur.filter((r) => r.id !== tx.id) : cur));
+          void deleteTransaction(tx.id);
+        },
+        undo: () => {
+          void restoreTransaction(tx).then(async () => {
+            setRows((cur) =>
+              cur ? [...cur.filter((r) => r.id !== tx.id), tx].sort(newestFirst) : cur
+            );
             setSummary(await todaySummary());
           });
         },

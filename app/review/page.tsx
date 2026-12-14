@@ -112,18 +112,23 @@ export default function ReviewPage() {
     })();
   }, [load]);
 
+  const summary = rows ? summarizeMonth(rows) : null;
+
   const switchMonth = useCallback(
     (delta: number) => {
       if (!month) return;
+      // ตั้งเดือน sync ก่อนโหลด (แบบเดียวกับ /ev) — กดรัวสะสม M+1, M+2 จบที่เดือนล่าสุดที่กด
+      const next = shiftMonth(month, delta);
       setDirection(delta > 0 ? 1 : -1);
-      // สลับเดือน = กราฟเข้าชุดสไลด์ ไม่ grow-in ซ้ำ (ATLA-998 กลุ่ม 2 — วาดเองเฉพาะเข้าจอครั้งแรก)
-      setChartsDrawn(true);
-      void load(shiftMonth(month, delta));
+      setMonth(next);
+      // mark วาดแล้วเมื่อ "จากเดือนที่กราฟแสดงจริง" เท่านั้น — เข้าจอครั้งแรกที่เดือนว่าง
+      // ต้องยัง grow-in เมื่อไปถึงเดือนที่มีข้อมูล (ATLA-998 กลุ่ม 2)
+      if (summary !== null && summary.count > 0) setChartsDrawn(true);
+      void load(next);
     },
-    [month, load]
+    [month, summary, load]
   );
 
-  const summary = rows ? summarizeMonth(rows) : null;
   const prevSummary = prevRows ? summarizeMonth(prevRows) : null;
   const diffs =
     summary && prevSummary
