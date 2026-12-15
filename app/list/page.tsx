@@ -1,11 +1,15 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { History, RotateCcw, Search, SearchX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PiggyEmpty } from "@/components/piggy-empty";
 import { SummaryCard } from "@/components/summary-card";
 import { TransactionRow } from "@/components/transaction-row";
+import { UndoBar } from "@/components/undo-bar";
+import { useUndoDelete } from "@/components/undo-delete";
+import { formatBaht } from "@/lib/amount";
 import { dateLabel } from "@/lib/format";
 import {
   currentMonthBangkok,
@@ -13,13 +17,20 @@ import {
   shiftMonth,
 } from "@/lib/datetime";
 import {
+  deleteTransaction,
   listTransactionsByMonth,
+  restoreTransaction,
   todaySummary,
   type TodaySummary,
   type TransactionWithCategory,
 } from "@/lib/local-store";
 
 const MONTHS_KEY = "list.months";
+
+/** ลำดับเดิมของ list: วันใหม่ก่อนเก่า แล้ว id ใหม่ก่อนเก่า (ใช้ทั้งตอนโหลดและตอน undo คืนแถว) */
+function newestFirst(a: TransactionWithCategory, b: TransactionWithCategory): number {
+  return b.date.localeCompare(a.date) || b.id - a.id;
+}
 
 function isMonth(value: string): boolean {
   return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
@@ -66,10 +77,13 @@ export default function ListPage() {
   const [summary, setSummary] = useState<TodaySummary | null>(null);
   const [query, setQuery] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  /** ลบจากแถว + หน้าต่าง undo 5s (ATLA-998 กลุ่ม 3 · ADR-0005) — ลบจริงตั้งแต่กด เลิกทำคืนแถวเดิม */
+  const { pending, schedule, undo } = useUndoDelete();
+  const reduce = Boolean(useReducedMotion());
 
   const loadMonths = useCallback(async (list: string[]) => {
     const loaded = await Promise.all(list.map((m) => listTransactionsByMonth(m)));
-    const merged = loaded.flat().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const merged = loaded.flat().sort(newestFirst);
     setRows(merged);
     setSummary(await todaySummary());
   }, []);
@@ -119,6 +133,31 @@ export default function ListPage() {
     }
     return [...byDate.entries()].map(([date, txs]) => ({ date, txs }));
   }, [rows, query]);
+
+  /** กดลบจากแถว — ตัดออกจาก UI ทันที (ยุบด้วย exit animation) พร้อมลบจริงใน DB;
+   *  ลบจริงตั้งแต่กด = refresh กลาง window แล้วแถวไม่กลับ (ADR-0005) · เลิกทำภายใน 5s คืนแถวเดิม */
+  const removeTx = useCallback(
+    (tx: TransactionWithCategory) => {
+      setRows((cur) => (cur ? cur.filter((r) => r.id !== tx.id) : cur));
+      void todaySummary().then(setSummary);
+      schedule({
+        id: String(tx.id),
+        label: `ลบ "${tx.note ?? (tx.type === "income" ? "รายรับ" : "รายจ่าย")}" • ฿${formatBaht(tx.amount, { decimals: true })} แล้ว`,
+        commit: () => {
+          void deleteTransaction(tx.id);
+        },
+        undo: () => {
+          void restoreTransaction(tx).then(async () => {
+            setRows((cur) =>
+              cur ? [...cur.filter((r) => r.id !== tx.id), tx].sort(newestFirst) : cur
+            );
+            setSummary(await todaySummary());
+          });
+        },
+      });
+    },
+    [schedule]
+  );
 
   const searching = query.trim() !== "";
   const canGoBack = months !== null && months.length > 1;
@@ -203,14 +242,26 @@ export default function ListPage() {
                   {dateLabel(date)}
                 </h2>
                 <div className="divide-y hairline overflow-hidden rounded-3xl border hairline bg-card shadow-sm">
-                  {txs.map((tx, i) => (
-                    <TransactionRow
-                      key={tx.id}
-                      tx={tx}
-                      index={i}
-                      onOpen={(t) => router.push(`/edit?id=${t.id}`)}
-                    />
-                  ))}
+                  {/* ลบแถว: ยุบ height+opacity 0.25s — แถวอื่น reflow ตามลื่น ๆ · undo กลับมาทิศตรงข้าม */}
+                  <AnimatePresence initial={false}>
+                    {txs.map((tx, i) => (
+                      <motion.div
+                        key={tx.id}
+                        className="overflow-hidden"
+                        initial={reduce ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={reduce ? undefined : { height: 0, opacity: 0 }}
+                        transition={{ duration: reduce ? 0 : 0.25, ease: "easeOut" }}
+                      >
+                        <TransactionRow
+                          tx={tx}
+                          index={i}
+                          onOpen={(t) => router.push(`/edit?id=${t.id}`)}
+                          onDelete={removeTx}
+                        />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 </div>
               </section>
             ))
@@ -229,6 +280,8 @@ export default function ListPage() {
                 : `โหลดเดือนก่อนหน้า (${monthLabel(nextOldMonth)})`}
             </button>
           ) : null}
+
+          <UndoBar entry={pending.at(-1) ?? null} onUndo={() => undo()} />
         </>
       )}
     </main>

@@ -8,6 +8,9 @@
  * (key={month} remount เล่นซ้ำเอง), readout เน้น-จางตอนแตะ, dim นุ่ม —
  * framer-motion เป็น animation layer ทับ SVG ไม่ใช่ chart library,
  * useReducedMotion → แสดงสถานะสุดท้ายทันทีไม่มี animation
+ * ATLA-998 กลุ่ม 2: เข้าจอครั้งแรก = แท่งโตทีละแท่ง stagger ~25ms × 0.3s (รวม ≤ 0.8s,
+ * แท่งเยอะ cap delay 0.5s), แกน/label แสดงทันที; สลับเดือนซ้ำ = growIn={false}
+ * (เนื้อหาเดือนเข้าชุดสไลด์ของ MonthSlide แทน — ห้าม grow-in ใหม่)
  */
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
@@ -17,8 +20,11 @@ import type { CategoryCompareBar, CategoryExpenseBar } from "@/lib/review";
 
 const VB_W = 360;
 
-const BAR_GROW = { duration: 0.4, ease: "easeOut" as const };
+const BAR_GROW = { duration: 0.3, ease: "easeOut" as const };
 const DIM_FADE = { duration: 0.2, ease: "easeOut" as const };
+/** stagger 25ms/แท่ง — แท่งเยอะ (กราฟรายวัน ~30 แท่ง) cap ที่ 0.5s ให้ซีเควนซ์รวมจบ ≤ 0.8s */
+const BAR_STAGGER = 0.025;
+const BAR_STAGGER_CAP = 0.5;
 
 function truncateLabel(name: string, max = 17): string {
   return name.length > max ? `${name.slice(0, max)}…` : name;
@@ -47,7 +53,14 @@ function ChartReadout({ text }: { text: string }) {
 }
 
 /** รายจ่ายแยกตามหมวด — bar แนวนอน สีตระกูล pill หมวด (lib/category-visual) */
-export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
+export function CategoryExpenseChart({
+  bars,
+  growIn = true,
+}: {
+  bars: CategoryExpenseBar[];
+  /** true = แท่ง grow-in stagger (เข้าจอครั้งแรก) · false = แสดงเต็มทันที (สลับเดือนซ้ำ) */
+  growIn?: boolean;
+}) {
   const [selected, setSelected] = useState<number | null>(null);
   const reduce = useReducedMotion();
   const max = Math.max(...bars.map((b) => b.expense));
@@ -101,9 +114,9 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
                 height={barH}
                 rx={5}
                 style={{ originX: 0 }}
-                initial={reduce ? false : { scaleX: 0 }}
+                initial={reduce || !growIn ? false : { scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ ...BAR_GROW, delay: i * 0.04 }}
+                transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) }}
                 className={`${categoryFillClass(bar.name)} ${isSelected ? "stroke-accent" : ""}`}
                 strokeWidth={isSelected ? 1.5 : 0}
               />
@@ -141,9 +154,11 @@ export function CategoryExpenseChart({ bars }: { bars: CategoryExpenseBar[] }) {
 export function DailyExpenseChart({
   values,
   month,
+  growIn = true,
 }: {
   values: number[];
   month: string;
+  growIn?: boolean;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const reduce = useReducedMotion();
@@ -188,9 +203,9 @@ export function DailyExpenseChart({
               height={h}
               rx={2}
               style={{ originY: 1 }}
-              initial={reduce ? false : { scaleY: 0 }}
+              initial={reduce || !growIn ? false : { scaleY: 0 }}
               animate={{ scaleY: 1, opacity: dimmed ? 0.4 : 1 }}
-              transition={{ ...BAR_GROW, delay: i * 0.008 }}
+              transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) }}
               className={`fill-accent ${isSelected ? "stroke-accent" : ""}`}
               strokeWidth={isSelected ? 1.5 : 0}
             />
@@ -230,7 +245,13 @@ export function DailyExpenseChart({
 }
 
 /** เทียบเดือนนี้ vs เดือนก่อนแยกตามหมวด — คู่แท่ง (ทึบ = เดือนนี้, จาง = เดือนก่อน) */
-export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
+export function CategoryCompareChart({
+  bars,
+  growIn = true,
+}: {
+  bars: CategoryCompareBar[];
+  growIn?: boolean;
+}) {
   const [selected, setSelected] = useState<number | null>(null);
   const reduce = useReducedMotion();
   const max = Math.max(...bars.map((b) => Math.max(b.current, b.previous)));
@@ -296,9 +317,9 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
                   height={barH}
                   rx={3}
                   style={{ originX: 0 }}
-                  initial={reduce ? false : { scaleX: 0 }}
+                  initial={reduce || !growIn ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ ...BAR_GROW, delay: i * 0.04 }}
+                  transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) }}
                   className={`${fill} ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />
@@ -311,9 +332,9 @@ export function CategoryCompareChart({ bars }: { bars: CategoryCompareBar[] }) {
                   height={barH}
                   rx={3}
                   style={{ originX: 0 }}
-                  initial={reduce ? false : { scaleX: 0 }}
+                  initial={reduce || !growIn ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ ...BAR_GROW, delay: i * 0.04 + 0.06 }}
+                  transition={{ ...BAR_GROW, delay: Math.min(i * BAR_STAGGER, BAR_STAGGER_CAP) + 0.06 }}
                   className={`${fill} opacity-40 ${isSelected ? "stroke-accent" : ""}`}
                   strokeWidth={isSelected ? 1.5 : 0}
                 />

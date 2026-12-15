@@ -4,8 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BatteryCharging,
   CalendarX2,
-  ChevronLeft,
-  ChevronRight,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -13,7 +11,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BatteryMascot, type MascotMode } from "@/components/battery-mascot";
 import { useCountUp } from "@/components/count-up";
+import { MonthSlide, MonthSwitcher, type MonthDirection } from "@/components/month-slide";
 import { SaveConfirmOverlay, type SaveConfirmContent } from "@/components/save-confirm-overlay";
+import { UndoBar } from "@/components/undo-bar";
+import { useUndoDelete } from "@/components/undo-delete";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +42,7 @@ import {
   listEvSessions,
   listEvSessionsByMonth,
   loadEvDefaults,
+  restoreEvSession,
   saveEvSession,
   validateEvInput,
   type EvFieldErrors,
@@ -122,20 +124,34 @@ export default function EvPage() {
   const [month, setMonth] = useState<string | null>(null);
   const [monthSessions, setMonthSessions] = useState<EvSessionRow[] | null>(null);
   const [detail, setDetail] = useState<EvSessionRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<EvSessionRow | null>(null);
   const [busy, setBusy] = useState(false);
   /** Submit overlay (ATLA-951 B) — session ที่เพิ่งเซฟ โชว์ kWh/บาท แทน burst เดิม */
   const [savedSession, setSavedSession] = useState<EvSessionRow | null>(null);
-  /** มาสคอตสต็อต charging (ATLA-951 A) — เล่น ~1.5 วิ หลังบันทึกสำเร็จ แล้วกลับ idle; reduced-motion ข้ามทั้งหมด */
+  /** มาสคอตสต็อต charging (ATLA-951 A) — เล่น ~1.5 วิ หลังบันทึกสำเร็จ; ATLA-998: ต่อด้วย
+   *  cheer ~0.9s ครั้งเดียว (เชียร์ตอนชาร์จเสร็จ ไม่ลูป) แล้วกลับ idle; reduced-motion ข้ามทั้งหมด */
   const [charging, setCharging] = useState(false);
+  const [cheering, setCheering] = useState(false);
+  /** มาสคอตจุดที่ 2 — เศร้าแวบเดียว ≤ 0.6s ตอนลบ session (ATLA-998) */
+  const [sad, setSad] = useState(false);
   const chargeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cheerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** ทิศสไลด์เดือน (ATLA-998 กลุ่ม 1) + กดรัว: โหลดชุดล่าสุดชนะ */
+  const [direction, setDirection] = useState<MonthDirection>(1);
+  const reloadSeq = useRef(0);
+  /** เดือนปัจจุบันแบบ sync — undo คืนแถวแล้ว reload เดือนล่าสุดเสมอ แม้สลับเดือนระหว่าง window */
+  const monthRef = useRef<string | null>(null);
+  /** ลบ session จากแถว/ดีเทล + หน้าต่าง undo 5s (ATLA-998 กลุ่ม 3 · ADR-0005 แทน dialog ยืนยันเดิม) */
+  const { pending, schedule, undo } = useUndoDelete();
   const reduce = Boolean(useReducedMotion());
 
   const reload = useCallback(async (activeMonth: string) => {
+    const seq = ++reloadSeq.current;
     const [all, inMonth] = await Promise.all([
       listEvSessions(),
       listEvSessionsByMonth(activeMonth),
     ]);
+    if (seq !== reloadSeq.current) return;
     setSessions(all);
     setMonthSessions(inMonth);
   }, []);
@@ -147,12 +163,15 @@ export default function EvPage() {
       if (defaults.whPerKm !== null) setWhPerKm(String(defaults.whPerKm));
       if (defaults.pricePerUnit !== null) setPricePerUnit(String(defaults.pricePerUnit));
       setChargeDate(today);
+      monthRef.current = currentMonthBangkok();
       setMonth(currentMonthBangkok());
       await reload(currentMonthBangkok());
       setReady(true);
     })();
     return () => {
       if (chargeTimer.current) clearTimeout(chargeTimer.current);
+      if (cheerTimer.current) clearTimeout(cheerTimer.current);
+      if (sadTimer.current) clearTimeout(sadTimer.current);
     };
   }, [reload]);
 
@@ -177,11 +196,17 @@ export default function EvPage() {
       window.dispatchEvent(new CustomEvent(EV_SESSION_SAVED_EVENT));
       // Submit overlay (ATLA-951 B) — เลย์เออร์ยืนยันเดียว แทน toast + burst เดิม
       setSavedSession(row);
-      // มาสคอต (ATLA-951 A) — สายชาร์จปรากฏ + pose ชาร์จ ~1.5 วิ แล้วกลับ idle; reduced-motion ไม่เล่น
+      // มาสคอต (ATLA-951 A) — สายชาร์จปรากฏ + pose ชาร์จ ~1.5 วิ แล้วเชียร์ครั้งเดียว
+      // (ATLA-998 จุดที่ 3 — ชาร์จเสร็จ ~0.9s ไม่ลูป) กลับ idle; reduced-motion ไม่เล่นทั้งสาย
       if (!reduce) {
         setCharging(true);
         if (chargeTimer.current) clearTimeout(chargeTimer.current);
-        chargeTimer.current = setTimeout(() => setCharging(false), 1500);
+        if (cheerTimer.current) clearTimeout(cheerTimer.current);
+        chargeTimer.current = setTimeout(() => {
+          setCharging(false);
+          setCheering(true);
+          cheerTimer.current = setTimeout(() => setCheering(false), 900);
+        }, 1500);
       }
       setKm("");
       setChargeDate(defaultChargeDate());
@@ -218,10 +243,37 @@ export default function EvPage() {
 
   const switchMonth = (delta: number) => {
     if (!month) return;
+    setDirection(delta > 0 ? 1 : -1);
     const next = shiftMonth(month, delta);
+    monthRef.current = next;
     setMonth(next);
     void reload(next);
   };
+
+  /** ลบ session — ตัดออกจาก UI ทันที (ยุบด้วย exit animation เดิมของแถว) + มาสคอตเศร้าแวบ ≤ 0.6s
+   *  ลบจริงใน DB ตั้งแต่กด = refresh กลาง window แล้วแถวไม่กลับ (ATLA-998 กลุ่ม 3 · ADR-0005
+   *  แทน dialog ยืนยันเดิม มติ 7) · เลิกทำภายใน 5s คืนแถวเดิมด้วย id เดิมแล้ว reload มุมมองล่าสุด */
+  function removeSession(session: EvSessionRow) {
+    setDetail(null);
+    setSad(true);
+    if (sadTimer.current) clearTimeout(sadTimer.current);
+    sadTimer.current = setTimeout(() => setSad(false), 600);
+    setSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
+    setMonthSessions((cur) => (cur ? cur.filter((s) => s.id !== session.id) : cur));
+    schedule({
+      id: String(session.id),
+      label: `ลบ "${dateLabelTh(session.charge_date)}" • ฿${formatBaht(session.cost_baht, { decimals: true })} แล้ว`,
+      commit: () => {
+        if (session.id === undefined) return;
+        void deleteEvSession(session.id);
+      },
+      undo: () => {
+        const activeMonth = monthRef.current;
+        if (activeMonth === null) return;
+        void restoreEvSession(session).then(() => reload(activeMonth));
+      },
+    });
+  }
 
   async function exportSessionCard(session: EvSessionRow) {
     setBusy(true);
@@ -250,21 +302,6 @@ export default function EvPage() {
     }
   }
 
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    setBusy(true);
-    try {
-      const deleted = await deleteEvSession(deleteTarget.id!);
-      if (deleted) toast.success("ลบ session แล้ว");
-      else toast.error("ไม่พบ session นี้");
-      setDeleteTarget(null);
-      setDetail(null);
-      await reload(month!);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (!ready || month === null || sessions === null || monthSessions === null) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6" aria-hidden>
@@ -277,8 +314,17 @@ export default function EvPage() {
 
   const summary = evMonthlySummary(month, monthSessions);
   const dayGroups = groupEvSessionsByDate(monthSessions);
-  // มาสคอต 3 สต็อต (ATLA-951 A) — charging > empty (ประวัติว่าง = หลับขด) > idle
-  const mascotMode: MascotMode = charging ? "charging" : sessions.length === 0 ? "empty" : "idle";
+  // มาสคอต 5 สต็อต (ATLA-951 A + ATLA-998) — charging > cheer (เชียร์ครั้งเดียวตอนชาร์จเสร็จ)
+  //  > sad (เศร้าแวบตอนลบ) > empty (ประวัติว่าง = หลับขด) > idle
+  const mascotMode: MascotMode = charging
+    ? "charging"
+    : cheering
+      ? "cheer"
+      : sad
+        ? "sad"
+        : sessions.length === 0
+          ? "empty"
+          : "idle";
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-28 pt-6">
@@ -402,7 +448,8 @@ export default function EvPage() {
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-bold">ประวัติ session</h2>
           <div className="flex flex-col [&>*:last-child]:mb-0">
-            {/* E3 (ATLA-950) — แถววิ่งเข้า stagger สั้น / ลบแล้วหุบออกนุ่ม ๆ (layout animation) */}
+            {/* E3 (ATLA-950) — แถววิ่งเข้า stagger สั้น / ลบแล้วหุบออกนุ่ม ๆ (layout animation)
+                (ATLA-998 กลุ่ม 3 — หุบ 0.25s คือ collapse ของการลบ; undo โผล่กลับด้วย entrance เดิม) */}
             <AnimatePresence initial={!reduce}>
               {sessions.map((session, index) => (
                 <motion.div
@@ -448,7 +495,7 @@ export default function EvPage() {
                   <button
                     type="button"
                     className="flex size-10 shrink-0 items-center justify-center rounded-full text-destructive transition-transform active:scale-95"
-                    onClick={() => setDeleteTarget(session)}
+                    onClick={() => removeSession(session)}
                     aria-label="ลบ session นี้"
                   >
                     <Trash2 className="size-4" strokeWidth={1.75} />
@@ -460,29 +507,13 @@ export default function EvPage() {
         </section>
       ) : null}
 
-      {/* สรุปรายเดือน — เลื่อนย้อน/ถัดไปได้ (มติ 9) ยึดวันที่เติมไฟ (AC เพิ่มเติม 3) */}
+      {/* สรุปรายเดือน — เลื่อนย้อน/ถัดไปได้ (มติ 9) ยึดวันที่เติมไฟ (AC เพิ่มเติม 3)
+          เดือนสไลด์ตามทิศปุ่ม + label morph (ATLA-998 กลุ่ม 1) — กดรัวจบที่เดือนล่าสุด (reloadSeq) */}
       <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between rounded-full border hairline bg-card px-2 py-2 shadow-sm">
-          <button
-            type="button"
-            aria-label="เดือนก่อนหน้า"
-            onClick={() => switchMonth(-1)}
-            className="flex size-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
-          >
-            <ChevronLeft className="size-5" strokeWidth={1.75} />
-          </button>
-          <p className="text-lg font-bold">{monthLabel(month)}</p>
-          <button
-            type="button"
-            aria-label="เดือนถัดไป"
-            onClick={() => switchMonth(1)}
-            className="flex size-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
-          >
-            <ChevronRight className="size-5" strokeWidth={1.75} />
-          </button>
-        </div>
+        <MonthSwitcher month={month} direction={direction} onChange={switchMonth} />
 
-        <div className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
+        <MonthSlide monthKey={month} direction={direction}>
+          <div className="rounded-3xl border hairline bg-card px-5 py-4 shadow-sm">
           <h2 className="text-center text-sm text-muted-foreground">
             สรุปค่าเติมไฟเดือน {monthLabel(month)}
           </h2>
@@ -523,7 +554,8 @@ export default function EvPage() {
               </Button>
             </>
           )}
-        </div>
+          </div>
+        </MonthSlide>
       </section>
 
       {/* Submit overlay (ATLA-951 B) — ยืนยันบันทึกสไตล์เดียวกับจอ จด */}
@@ -569,11 +601,7 @@ export default function EvPage() {
               <Share2 data-slot="icon" />
               ส่งออกรูปการ์ด
             </Button>
-            <Button
-              variant="destructive"
-              onClick={() => detail && setDeleteTarget(detail)}
-              disabled={busy}
-            >
+            <Button variant="destructive" onClick={() => detail && removeSession(detail)} disabled={busy}>
               <Trash2 data-slot="icon" />
               ลบ
             </Button>
@@ -581,30 +609,8 @@ export default function EvPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ยืนยันก่อนลบ (มติ 7) — ลบแล้วแก้คืนไม่ได้เพราะ session ไม่มีหน้าแก้ไข */}
-      <Dialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>ลบ session นี้?</DialogTitle>
-            <DialogDescription>
-              จะลบการเติมไฟวันที่ {deleteTarget ? dateLabelTh(deleteTarget.charge_date) : ""} ฿
-              {deleteTarget ? formatBaht(deleteTarget.cost_baht, { decimals: true }) : ""} — ลบแล้ว
-              กู้คืนไม่ได้
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={busy}>
-              ยกเลิก
-            </Button>
-            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busy}>
-              ยืนยันลบ
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* หน้าต่าง undo หลังลบ (ATLA-998 กลุ่ม 3 · ADR-0005) — โผล่ทันที ค้าง 5s คืนแถวเดิมได้ */}
+      <UndoBar entry={pending.at(-1) ?? null} onUndo={() => undo()} />
     </main>
   );
 }

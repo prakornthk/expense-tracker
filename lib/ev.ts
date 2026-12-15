@@ -245,6 +245,12 @@ export async function deleteEvSession(id: number): Promise<boolean> {
   return true;
 }
 
+/** คืน session เดิมหลังเลิกทำการลบ (ATLA-998 กลุ่ม 3 · ADR-0005) — put ด้วย id เดิม ข้อมูลครบทุก field */
+export async function restoreEvSession(row: EvSessionRow): Promise<void> {
+  if (row.id === undefined) throw new EvError("session ที่จะคืนต้องมี id");
+  await put(EV_SESSIONS_STORE, row);
+}
+
 /** วันที่เติมไฟ default = วันนี้ Asia/Bangkok (มติ 8) */
 export function defaultChargeDate(now: Date = new Date()): string {
   return todayBangkok(now);

@@ -10,11 +10,13 @@
  * content ต้องมาจาก useMemo (identity ใหม่ = รีเซ็ตตัวจับเวลาปิดอัตโนมัติ) · saveKey = id
  * ของรายการ (การ์ด mount ใหม่ต่อการบันทึก: เล่น entrance ซ้ำ + ประกาศซ้ำทุกครั้ง) — ตอน exit
  * AnimatePresence เก็บ element เดิมไว้ การ์ดจึงโชว์เนื้อหาเดิมจนจบ animation
+ * มาสคอตจุดที่ 1 (ATLA-998): ยิ้มดีใจ badge มุมวงกลมไอคอน — เข้าพร้อม lifecycle เดิม ≤ 0.45s
  */
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { MascotHappyFace } from "@/components/mascot-faces";
 
 const AUTO_CLOSE_MS = 1500;
 
@@ -79,8 +81,21 @@ export function SaveConfirmOverlay({
                   }),
             }}
           >
-            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-accent-soft">
+            <span className="relative mx-auto flex size-16 items-center justify-center rounded-full bg-accent-soft">
               <content.icon className="size-8 text-accent" strokeWidth={2} aria-hidden />
+              <motion.span
+                className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full border hairline bg-card"
+                initial={reduce ? false : { opacity: 0, scale: 0.4, rotate: -12 }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, rotate: 0 }}
+                transition={
+                  reduce
+                    ? { duration: 0.2 }
+                    : { duration: 0.28, delay: 0.12, ease: "easeOut" }
+                }
+                aria-hidden
+              >
+                <MascotHappyFace className="size-4 text-accent" />
+              </motion.span>
             </span>
             <p className="mt-3 text-lg font-bold">{content.title}</p>
             {content.body}

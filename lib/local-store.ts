@@ -420,3 +420,19 @@ export async function deleteTransaction(id: number): Promise<boolean> {
   });
   return true;
 }
+
+/** คืนแถวเดิมหลังเลิกทำการลบ (ATLA-998 กลุ่ม 3 · ADR-0005) — put ด้วย id เดิม ข้อมูลครบทุก field */
+export async function restoreTransaction(tx: TransactionWithCategory): Promise<void> {
+  const row: TransactionRow = {
+    id: tx.id,
+    amount: tx.amount,
+    type: tx.type,
+    category_id: tx.category_id,
+    date: tx.date,
+    note: tx.note,
+    client_id: tx.client_id,
+    created_at: tx.created_at,
+    updated_at: tx.updated_at,
+  };
+  await put("transactions", row);
+}

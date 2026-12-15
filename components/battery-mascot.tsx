@@ -6,6 +6,8 @@
  * - Idle — ยืนตรง แกว่งนุ่ม ๆ วนตลอด
  * - Charging — สายไฟเสียบซ้าย + ฟ้าผ่า + ประกาย ~1.5 วิ หลังบันทึก (parent จับเวลา) แล้วกลับ idle
  * - Empty — นอนตะแคง ตาปิดหลับ zzz (แทน empty state ประวัติ EV เดิม)
+ * - Sad — เศร้าแวบเดียว ≤ 0.6s ตอนลบ session (ATLA-998 จุดที่ 2, parent จับเวลา) แล้วกลับ idle
+ * - Cheer — เชียร์ครั้งเดียว ~0.9s ตอนชาร์จเสร็จ (ATLA-998 จุดที่ 3) แล้วกลับ idle — ไม่ลูป
  * วาดตามชีตรอบ 2 ชิ้นต่อชิ้น (body/terminal/eyes/mouth/arms/feet/cable/bolt/sparkle/zzz) —
  * ขยับด้วย transform/scale/rotate/opacity ล้วน ไม่มี gradient/เงา/path-morph
  * palette ชีต: #047857 / #34d399 / #064e3b / #ecfdf5 / #ffffff / #111827 — เดิมทั้ง light/dark
@@ -13,7 +15,7 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 
-export type MascotMode = "idle" | "charging" | "empty";
+export type MascotMode = "idle" | "charging" | "empty" | "sad" | "cheer";
 
 const OUTLINE = "#064e3b";
 const BODY = "#34d399";
@@ -241,6 +243,109 @@ function EmptyPose({ reduce }: PoseProps) {
   );
 }
 
+/* ---------- Sad — เศร้าแวบเดียวตอนลบ (ATLA-998) — ย่อตัวเบา ๆ ครั้งเดียว ไม่ลูป ---------- */
+function SadPose({ reduce }: PoseProps) {
+  return (
+    <motion.g
+      style={{ transformBox: "fill-box", originX: 0.5, originY: 1 }}
+      {...(reduce
+        ? {}
+        : {
+            animate: { scaleY: [1, 0.95, 1] },
+            transition: { duration: 0.45, ease: "easeOut" as const },
+          })}
+    >
+      {/* ขั้วบน */}
+      <rect x="69" y="14" width="22" height="12" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ตัว */}
+      <rect x="47" y="26" width="66" height="104" rx="22" fill="#ffffff" stroke={OUTLINE} strokeWidth={3.5} />
+      <clipPath id="mb-sad-body">
+        <rect x="47" y="26" width="66" height="104" rx="22" />
+      </clipPath>
+      <g clipPath="url(#mb-sad-body)">
+        <path d="M47 74 Q61 68 76 73 Q91 78 113 70 L113 130 L47 130 Z" fill={DEEP} opacity={0.35} />
+      </g>
+      {/* ตาหับโศก (โค้งลง) */}
+      <path d="M63 51 Q67.5 55 72 51" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M88 51 Q92.5 55 97 51" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      {/* คิ้วขม่อม */}
+      <path d="M62 45 Q67.5 47.5 73 46" stroke={OUTLINE} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      <path d="M87 46 Q92.5 47.5 98 45" stroke={OUTLINE} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* ปากโศก */}
+      <path d="M77 61 Q80 57 83 61" stroke={INK} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* แขนตกพาดหน้าท้อง */}
+      <path d="M47 80 Q44 90 52 96" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M113 80 Q116 90 108 96" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* ขา */}
+      <rect x="61" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      <rect x="86" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+    </motion.g>
+  );
+}
+
+/* ---------- Cheer — เชียร์ครั้งเดียวตอนชาร์จเสร็จ (ATLA-998) — กระโดด + ประกายครั้งเดียว ไม่ลูป ---------- */
+function CheerPose({ reduce }: PoseProps) {
+  return (
+    <motion.g
+      style={{ transformBox: "fill-box", originX: 0.5, originY: 1 }}
+      {...(reduce
+        ? {}
+        : {
+            animate: { y: [0, -5, 0] },
+            transition: { duration: 0.55, ease: "easeOut" as const },
+          })}
+    >
+      {/* ขั้วบน */}
+      <rect x="69" y="14" width="22" height="12" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ตัว — ระดับชาร์จเต็ม */}
+      <rect x="47" y="26" width="66" height="104" rx="22" fill="#ffffff" stroke={OUTLINE} strokeWidth={3.5} />
+      <clipPath id="mb-cheer-body">
+        <rect x="47" y="26" width="66" height="104" rx="22" />
+      </clipPath>
+      <g clipPath="url(#mb-cheer-body)">
+        <path d="M47 38 Q61 32 76 37 Q91 42 113 34 L113 130 L47 130 Z" fill={BODY} />
+      </g>
+      {/* ตาหลับยิ้ม (^^) */}
+      <path d="M63 49 Q67.5 43.5 72 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M88 49 Q92.5 43.5 97 49" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      {/* แก้ม */}
+      <circle cx="59" cy="55" r="4" fill={BODY} opacity={0.55} />
+      <circle cx="101" cy="55" r="4" fill={BODY} opacity={0.55} />
+      {/* ปากยิ้มกว้าง */}
+      <path d="M74 54 Q80 60.5 86 54" stroke={INK} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* แขนชูขึ้น */}
+      <path d="M47 78 Q41 70 40 61" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M113 78 Q119 70 120 61" stroke={OUTLINE} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* ขา */}
+      <rect x="61" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      <rect x="86" y="129" width="13" height="11" rx="5" fill="#ffffff" stroke={OUTLINE} strokeWidth={3} />
+      {/* ประกายรอบขั้ว — พุ่งครั้งเดียวแล้วจาง */}
+      <motion.g
+        {...(reduce
+          ? {}
+          : {
+              animate: { scale: [0.5, 1.2, 1.05], opacity: [0, 1, 0] },
+              transition: { duration: 0.6, ease: "easeOut" as const },
+            })}
+        style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
+      >
+        <Star cx={52} cy={26} r={6} fill={BODY} />
+      </motion.g>
+      <motion.g
+        {...(reduce
+          ? {}
+          : {
+              animate: { scale: [0.5, 1.25, 1.05], opacity: [0, 1, 0] },
+              transition: { duration: 0.6, delay: 0.12, ease: "easeOut" as const },
+            })}
+        style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
+      >
+        <Star cx={112} cy={16} r={7} fill={MINT} stroke={OUTLINE} />
+      </motion.g>
+    </motion.g>
+  );
+}
+
 export function BatteryMascot({
   mode,
   reduce = false,
@@ -252,7 +357,15 @@ export function BatteryMascot({
   if (reduce) {
     return (
       <svg viewBox="0 0 160 160" className="h-full w-full" aria-hidden>
-        {pose === "charging" ? <ChargingPose reduce /> : pose === "empty" ? <EmptyPose reduce /> : <IdlePose reduce />}
+        {pose === "empty" ? (
+          <EmptyPose reduce />
+        ) : pose === "sad" ? (
+          <SadPose reduce />
+        ) : pose === "cheer" ? (
+          <CheerPose reduce />
+        ) : (
+          <IdlePose reduce />
+        )}
       </svg>
     );
   }
@@ -267,7 +380,17 @@ export function BatteryMascot({
           transition={{ duration: 0.22, ease: "easeOut" }}
           style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
         >
-          {pose === "charging" ? <ChargingPose reduce={false} /> : pose === "empty" ? <EmptyPose reduce={false} /> : <IdlePose reduce={false} />}
+          {pose === "charging" ? (
+            <ChargingPose reduce={false} />
+          ) : pose === "empty" ? (
+            <EmptyPose reduce={false} />
+          ) : pose === "sad" ? (
+            <SadPose reduce={false} />
+          ) : pose === "cheer" ? (
+            <CheerPose reduce={false} />
+          ) : (
+            <IdlePose reduce={false} />
+          )}
         </motion.g>
       </AnimatePresence>
     </svg>
